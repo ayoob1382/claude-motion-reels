@@ -1,0 +1,49 @@
+name: Download Instagram Reels
+
+on:
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install yt-dlp
+        run: pip install -U yt-dlp
+
+      - name: Download reels
+        run: |
+          mkdir -p downloads
+          urls=(
+            "https://www.instagram.com/reel/Df42alhMdV2/"
+            "https://www.instagram.com/reel/DgR8-MCoNKK/"
+            "https://www.instagram.com/reel/DgaXoYgotvG/"
+            "https://www.instagram.com/reel/DfJ1DS8q_eS/"
+            "https://www.instagram.com/reel/DfUfW8csFn_/"
+            "https://www.instagram.com/reel/DfUOkx_MkC-/"
+            "https://www.instagram.com/reel/DeunkyRMk1C/"
+          )
+          for url in "${urls[@]}"; do
+            echo "Trying: $url"
+            yt-dlp --no-warnings --retries 3 --fragment-retries 3 \
+              -o "downloads/%(id)s.%(ext)s" \
+              --merge-output-format mp4 \
+              "$url" || echo "Failed: $url"
+            sleep 3
+          done
+          ls -la downloads/ || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-reels
+          path: downloads/
+          if-no-files-found: warn
+          retention-days: 3
