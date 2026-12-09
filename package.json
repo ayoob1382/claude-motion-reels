@@ -1,0 +1,25 @@
+{
+  "name": "claude-motion-reels",
+  "version": "1.0.0",
+  "description": "Free motion graphics engine for Instagram-style educational reels (Remotion)",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "render": "remotion render src/index.ts MinimalReel out/reel.mp4 --log=verbose",
+    "render:test": "remotion render src/index.ts MinimalReel out/test.mp4 --frames=0-90",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "typescript": "5.6.3"
+  }
+}

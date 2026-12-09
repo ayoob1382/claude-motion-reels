@@ -1,0 +1,52 @@
+name: Test Motion Render
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'remotion.config.ts'
+
+jobs:
+  render-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Install Chrome for Remotion
+        run: npx remotion browser ensure
+
+      - name: Render short test (3 seconds)
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts MinimalReel out/test.mp4 \
+            --frames=0-90 \
+            --log=error \
+            --concurrency=1
+
+      - name: Check output
+        run: |
+          ls -lh out/
+          if [ ! -f out/test.mp4 ]; then
+            echo "Render failed - no output file"
+            exit 1
+          fi
+          echo "Render successful!"
+
+      - name: Upload test video
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-render
+          path: out/test.mp4
+          retention-days: 3
