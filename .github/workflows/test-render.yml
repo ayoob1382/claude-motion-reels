@@ -11,6 +11,7 @@ on:
 jobs:
   render-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,26 +27,26 @@ jobs:
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
 
-      - name: Render short test (3 seconds)
+      - name: Render 60-second test
         run: |
           mkdir -p out
-          npx remotion render src/index.ts MinimalReel out/test.mp4 \
-            --frames=0-90 \
+          npx remotion render src/index.ts MinimalReel out/test-60s.mp4 \
             --log=error \
-            --concurrency=1
+            --concurrency=2
 
       - name: Check output
         run: |
           ls -lh out/
-          if [ ! -f out/test.mp4 ]; then
+          if [ ! -f out/test-60s.mp4 ]; then
             echo "Render failed - no output file"
             exit 1
           fi
           echo "Render successful!"
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/test-60s.mp4 || true
 
       - name: Upload test video
         uses: actions/upload-artifact@v4
         with:
-          name: test-render
-          path: out/test.mp4
-          retention-days: 3
+          name: test-render-60s
+          path: out/test-60s.mp4
+          retention-days: 5
