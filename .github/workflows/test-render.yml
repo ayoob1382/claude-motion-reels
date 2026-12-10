@@ -27,26 +27,26 @@ jobs:
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
 
-      - name: Render 60-second test
+      - name: Render SmallHabits (60s)
         run: |
           mkdir -p out
-          npx remotion render src/index.ts MinimalReel out/test-60s.mp4 \
+          npx remotion render src/index.ts SmallHabits out/small-habits.mp4 \
             --log=error \
             --concurrency=2
 
       - name: Check output
         run: |
           ls -lh out/
-          if [ ! -f out/test-60s.mp4 ]; then
+          if [ ! -f out/small-habits.mp4 ]; then
             echo "Render failed - no output file"
             exit 1
           fi
           echo "Render successful!"
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/test-60s.mp4 || true
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/small-habits.mp4 || true
 
       - name: Upload test video
         uses: actions/upload-artifact@v4
         with:
-          name: test-render-60s
-          path: out/test-60s.mp4
+          name: small-habits-reel
+          path: out/small-habits.mp4
           retention-days: 5
