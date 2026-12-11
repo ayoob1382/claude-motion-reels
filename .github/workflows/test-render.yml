@@ -27,26 +27,26 @@ jobs:
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
 
-      - name: Render SmallHabits (60s)
+      - name: Render AutoConceptReel (skill-driven)
         run: |
           mkdir -p out
-          npx remotion render src/index.ts SmallHabits out/small-habits.mp4 \
+          npx remotion render src/index.ts AutoConceptReel out/auto-concept.mp4 \
             --log=error \
             --concurrency=2
 
       - name: Check output
         run: |
           ls -lh out/
-          if [ ! -f out/small-habits.mp4 ]; then
+          if [ ! -f out/auto-concept.mp4 ]; then
             echo "Render failed - no output file"
             exit 1
           fi
           echo "Render successful!"
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/small-habits.mp4 || true
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/auto-concept.mp4 || true
 
       - name: Upload test video
         uses: actions/upload-artifact@v4
         with:
-          name: small-habits-reel
-          path: out/small-habits.mp4
+          name: auto-concept-reel
+          path: out/auto-concept.mp4
           retention-days: 5
