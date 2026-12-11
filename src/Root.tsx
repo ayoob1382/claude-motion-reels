@@ -11,7 +11,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="FearOfStarting"
         component={FearOfStarting}
-        durationInFrames={1020}
+        durationInFrames={940}
         fps={30}
         width={1080}
         height={1920}
