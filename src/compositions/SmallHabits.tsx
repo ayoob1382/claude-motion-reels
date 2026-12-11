@@ -8,96 +8,57 @@ import {
   Sequence,
 } from 'remotion';
 import {PersianText} from '../components/PersianText';
+import {GrowingSeed} from '../components/metaphors/GrowingSeed';
+import {Snowball} from '../components/metaphors/Snowball';
+import {StackingItems} from '../components/metaphors/StackingItems';
+import {RisingSteps} from '../components/metaphors/RisingSteps';
+import {StickFigure} from '../components/metaphors/StickFigure';
 
-// ==================== Shared neon style ====================
 const NEON = '#00ff78';
-const stroke = (color = NEON, width = 3) => ({
-  stroke: color,
-  strokeWidth: width,
-  fill: 'none',
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-});
 
-// ==================== Stick Figure variants ====================
-const StickFigure: React.FC<{
-  x?: number;
-  y?: number;
-  scale?: number;
-  color?: string;
-  pose?: 'stand' | 'walk' | 'read' | 'lookUp' | 'happy';
-}> = ({x = 0, y = 0, scale = 1, color = NEON, pose = 'stand'}) => {
-  const armL =
-    pose === 'walk'
-      ? 'M50 55 L30 75'
-      : pose === 'read'
-        ? 'M50 55 L35 70'
-        : pose === 'lookUp'
-          ? 'M50 55 L35 40'
-          : pose === 'happy'
-            ? 'M50 55 L30 45'
-            : 'M50 55 L30 75';
-  const armR =
-    pose === 'walk'
-      ? 'M50 55 L70 75'
-      : pose === 'read'
-        ? 'M50 55 L65 70'
-        : pose === 'lookUp'
-          ? 'M50 55 L65 40'
-          : pose === 'happy'
-            ? 'M50 55 L70 45'
-            : 'M50 55 L70 75';
-  const legL = pose === 'walk' ? 'M50 90 L35 125' : 'M50 90 L35 125';
-  const legR = pose === 'walk' ? 'M50 90 L65 125' : 'M50 90 L65 125';
-
-  return (
-    <g transform={`translate(${x},${y}) scale(${scale})`}>
-      <circle cx="50" cy="25" r="16" {...stroke(color, 3.5)} />
-      <line x1="50" y1="41" x2="50" y2="90" {...stroke(color, 3.5)} />
-      <path d={armL} {...stroke(color, 3.5)} />
-      <path d={armR} {...stroke(color, 3.5)} />
-      <path d={legL} {...stroke(color, 3.5)} />
-      <path d={legR} {...stroke(color, 3.5)} />
-    </g>
-  );
-};
-
-// ==================== Scene 1: Overwhelmed by big goal (0-5s) ====================
+// ==================== Scene 1: Big goal feels overwhelming ====================
 const SceneHook: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
   const enter = spring({frame, fps, config: {damping: 14}, from: 0, to: 1});
-  const mountainHeight = interpolate(frame, [10, 60], [40, 220], {
-    extrapolateRight: 'clamp',
-  });
-  const fadeOut = interpolate(frame, [120, 150], [1, 0], {
+  const mountainH = interpolate(frame, [8, 55], [30, 240], {extrapolateRight: 'clamp'});
+  const fadeOut = interpolate(frame, [115, 150], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {/* Big mountain */}
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute'}}>
         <path
-          d={`M200 1400 L540 ${1400 - mountainHeight} L880 1400 Z`}
-          {...stroke(NEON, 4)}
-          style={{opacity: enter}}
+          d={`M160 1450 L540 ${1450 - mountainH} L920 1450 Z`}
+          stroke={NEON}
+          strokeWidth="4"
+          fill="none"
+          opacity={enter}
         />
-        {/* Tiny person at bottom */}
-        <g style={{opacity: enter}}>
-          <StickFigure x={490} y={1280} scale={0.7} pose="lookUp" />
-        </g>
       </svg>
 
       <div
         style={{
           position: 'absolute',
-          top: 280,
+          left: '50%',
+          top: 1280,
+          transform: 'translateX(-50%)',
+          opacity: enter,
+        }}
+      >
+        <StickFigure scale={0.85} pose="lookUp" />
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 260,
           width: '100%',
           textAlign: 'center',
-          opacity: interpolate(frame, [40, 70], [0, 1], {extrapolateRight: 'clamp'}),
+          opacity: interpolate(frame, [35, 65], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText
@@ -111,69 +72,34 @@ const SceneHook: React.FC = () => {
   );
 };
 
-// ==================== Scene 2: Small seed grows (5-14s) ====================
+// ==================== Scene 2: Small habit = Growing seed ====================
 const SceneSeed: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-
-  const seedScale = spring({frame, fps, config: {damping: 12}, from: 0, to: 1});
-  const stemHeight = interpolate(frame, [40, 160], [0, 120], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const leafOpacity = interpolate(frame, [100, 140], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const fadeOut = interpolate(frame, [230, 270], [1, 0], {
+  const fadeOut = interpolate(frame, [220, 270], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {/* Ground line */}
-        <line x1="200" y1="1200" x2="880" y2="1200" {...stroke('rgba(255,255,255,0.25)', 2)} />
-
-        {/* Seed */}
-        <ellipse
-          cx="540"
-          cy="1190"
-          rx={14 * seedScale}
-          ry={10 * seedScale}
-          {...stroke(NEON, 3)}
-        />
-
-        {/* Stem */}
-        <line
-          x1="540"
-          y1="1190"
-          x2="540"
-          y2={1190 - stemHeight}
-          {...stroke(NEON, 3.5)}
-        />
-
-        {/* Leaves */}
-        <g style={{opacity: leafOpacity}}>
-          <path
-            d={`M540 ${1190 - stemHeight} Q500 ${1170 - stemHeight} 480 ${1190 - stemHeight + 10}`}
-            {...stroke(NEON, 3)}
-          />
-          <path
-            d={`M540 ${1190 - stemHeight} Q580 ${1170 - stemHeight} 600 ${1190 - stemHeight + 10}`}
-            {...stroke(NEON, 3)}
-          />
-        </g>
-      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: 980,
+          transform: 'translateX(-50%)',
+        }}
+      >
+        <GrowingSeed />
+      </div>
 
       <div
         style={{
           position: 'absolute',
-          top: 320,
+          top: 280,
           width: '100%',
           textAlign: 'center',
-          opacity: interpolate(frame, [30, 60], [0, 1], {extrapolateRight: 'clamp'}),
+          opacity: interpolate(frame, [25, 55], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText
@@ -187,12 +113,9 @@ const SceneSeed: React.FC = () => {
   );
 };
 
-// ==================== Scene 3: Books stacking (14-25s) ====================
+// ==================== Scene 3: Daily reading → Stacking books ====================
 const SceneBooks: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-
-  const books = [0, 1, 2, 3, 4, 5];
   const fadeOut = interpolate(frame, [280, 330], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -200,50 +123,44 @@ const SceneBooks: React.FC = () => {
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <StickFigure x={200} y={1050} scale={1.1} pose="read" />
-
-        {/* Stacking books */}
-        {books.map((i) => {
-          const appear = interpolate(frame, [20 + i * 25, 45 + i * 25], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
-          const y = 1300 - i * 38;
-          return (
-            <g key={i} style={{opacity: appear}}>
-              <rect
-                x={480}
-                y={y}
-                width={160}
-                height={32}
-                rx={4}
-                {...stroke(NEON, 2.5)}
-              />
-              <line x1={500} y1={y + 16} x2={620} y2={y + 16} {...stroke(NEON, 1.5)} />
-            </g>
-          );
-        })}
-      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: 180,
+          top: 1050,
+        }}
+      >
+        <StickFigure scale={1.15} pose="read" />
+      </div>
 
       <div
         style={{
           position: 'absolute',
-          top: 260,
+          left: 520,
+          top: 980,
+        }}
+      >
+        <StackingItems count={6} />
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 240,
           width: '100%',
           textAlign: 'center',
           opacity: interpolate(frame, [10, 40], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText text="هر روز فقط ۲ صفحه کتاب" fontSize={40} color="#ffffff" weight={600} />
-        <div style={{height: 18}} />
+        <div style={{height: 16}} />
         <PersianText text="بعد از یک سال → ۲۴ کتاب" fontSize={44} color={NEON} weight={700} />
       </div>
     </AbsoluteFill>
   );
 };
 
-// ==================== Scene 4: Footsteps path (25-35s) ====================
+// ==================== Scene 4: Daily walk → Path of footsteps ====================
 const SceneWalk: React.FC = () => {
   const frame = useCurrentFrame();
   const fadeOut = interpolate(frame, [250, 300], [1, 0], {
@@ -251,76 +168,77 @@ const SceneWalk: React.FC = () => {
     extrapolateRight: 'clamp',
   });
 
-  const steps = Array.from({length: 9}, (_, i) => i);
+  const steps = Array.from({length: 10}, (_, i) => i);
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {/* Path line */}
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute'}}>
         <path
-          d="M180 1400 Q400 1350 540 1300 T900 1200"
-          {...stroke('rgba(0,255,120,0.25)', 3)}
+          d="M140 1420 Q380 1360 540 1300 T940 1180"
+          stroke="rgba(0,255,120,0.22)"
+          strokeWidth="3"
+          fill="none"
         />
 
-        {/* Footsteps appearing one by one */}
         {steps.map((i) => {
-          const t = i / 8;
-          const x = 180 + t * 720;
-          const y = 1400 - t * 200 + Math.sin(t * 6) * 20;
-          const appear = interpolate(frame, [15 + i * 18, 35 + i * 18], [0, 1], {
+          const t = i / 9;
+          const x = 140 + t * 800;
+          const y = 1420 - t * 240 + Math.sin(t * 7) * 18;
+          const appear = interpolate(frame, [12 + i * 16, 30 + i * 16], [0, 1], {
             extrapolateLeft: 'clamp',
             extrapolateRight: 'clamp',
           });
           return (
-            <g key={i} style={{opacity: appear}} transform={`translate(${x},${y}) rotate(${-15 + t * 20})`}>
-              <ellipse cx="0" cy="0" rx="14" ry="8" {...stroke(NEON, 2.5)} />
-            </g>
+            <ellipse
+              key={i}
+              cx={x}
+              cy={y}
+              rx="13"
+              ry="7"
+              stroke={NEON}
+              strokeWidth="2.5"
+              fill="none"
+              opacity={appear}
+              transform={`rotate(${-12 + t * 18}, ${x}, ${y})`}
+            />
           );
         })}
-
-        {/* Walking figure at the end */}
-        <g
-          style={{
-            opacity: interpolate(frame, [140, 170], [0, 1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            }),
-          }}
-        >
-          <StickFigure x={820} y={1080} scale={0.9} pose="walk" />
-        </g>
       </svg>
 
       <div
         style={{
           position: 'absolute',
-          top: 260,
+          left: 860,
+          top: 1080,
+          opacity: interpolate(frame, [130, 160], [0, 1], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }),
+        }}
+      >
+        <StickFigure scale={0.95} pose="walk" />
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 240,
           width: '100%',
           textAlign: 'center',
           opacity: interpolate(frame, [10, 40], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText text="هر روز فقط ۱۰ دقیقه پیاده‌روی" fontSize={38} color="#ffffff" weight={600} />
-        <div style={{height: 16}} />
+        <div style={{height: 14}} />
         <PersianText text="بعد از یک سال → بیش از ۶۰ ساعت" fontSize={40} color={NEON} weight={700} />
       </div>
     </AbsoluteFill>
   );
 };
 
-// ==================== Scene 5: Snowball / compound growth (35-46s) ====================
+// ==================== Scene 5: Compound effect = Snowball ====================
 const SceneSnowball: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-
-  const radius = interpolate(frame, [0, 220], [20, 160], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const x = interpolate(frame, [0, 220], [200, 700], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
   const fadeOut = interpolate(frame, [280, 330], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -328,30 +246,35 @@ const SceneSnowball: React.FC = () => {
 
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {/* Ground */}
-        <line x1="100" y1="1450" x2="980" y2="1450" {...stroke('rgba(255,255,255,0.2)', 2)} />
-
-        {/* Growing snowball */}
-        <circle cx={x} cy={1450 - radius} r={radius} {...stroke(NEON, 4)} />
-
-        {/* Small figure pushing at the beginning */}
-        <g
-          style={{
-            opacity: interpolate(frame, [0, 40, 100, 140], [1, 1, 0.3, 0], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            }),
-          }}
-        >
-          <StickFigure x={120} y={1280} scale={0.85} pose="walk" />
-        </g>
-      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: 1050,
+          transform: 'translateX(-50%)',
+        }}
+      >
+        <Snowball />
+      </div>
 
       <div
         style={{
           position: 'absolute',
-          top: 280,
+          left: 120,
+          top: 1180,
+          opacity: interpolate(frame, [0, 30, 90, 130], [1, 1, 0.4, 0], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }),
+        }}
+      >
+        <StickFigure scale={0.9} pose="push" />
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 260,
           width: '100%',
           textAlign: 'center',
           opacity: interpolate(frame, [20, 50], [0, 1], {extrapolateRight: 'clamp'}),
@@ -363,65 +286,55 @@ const SceneSnowball: React.FC = () => {
           color="#ffffff"
           weight={600}
         />
-        <div style={{height: 20}} />
-        <PersianText
-          text="ولی بعداً نتایجش انفجاری می‌شه"
-          fontSize={40}
-          color={NEON}
-          weight={700}
-        />
+        <div style={{height: 18}} />
+        <PersianText text="ولی بعداً نتایجش انفجاری می‌شه" fontSize={40} color={NEON} weight={700} />
       </div>
     </AbsoluteFill>
   );
 };
 
-// ==================== Scene 6: 1% better steps (46-53s) ====================
+// ==================== Scene 6: 1% better = Rising steps ====================
 const SceneOnePercent: React.FC = () => {
   const frame = useCurrentFrame();
-  const fadeOut = interpolate(frame, [180, 210], [1, 0], {
+  const fadeOut = interpolate(frame, [170, 210], [1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
-  const steps = [0, 1, 2, 3, 4, 5, 6];
-
   return (
     <AbsoluteFill style={{opacity: fadeOut}}>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {steps.map((i) => {
-          const appear = interpolate(frame, [10 + i * 18, 30 + i * 18], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
-          const x = 180 + i * 110;
-          const y = 1300 - i * 55;
-          return (
-            <g key={i} style={{opacity: appear}}>
-              <rect x={x} y={y} width={90} height={22} rx={4} {...stroke(NEON, 2.5)} />
-            </g>
-          );
-        })}
-
-        {/* Figure climbing */}
-        <g
-          style={{
-            opacity: interpolate(frame, [100, 130], [0, 1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            }),
-          }}
-        >
-          <StickFigure x={820} y={900} scale={0.9} pose="happy" />
-        </g>
-      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: 980,
+          transform: 'translateX(-50%)',
+        }}
+      >
+        <RisingSteps count={7} />
+      </div>
 
       <div
         style={{
           position: 'absolute',
-          top: 280,
+          left: 780,
+          top: 920,
+          opacity: interpolate(frame, [90, 120], [0, 1], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          }),
+        }}
+      >
+        <StickFigure scale={0.95} pose="happy" />
+      </div>
+
+      <div
+        style={{
+          position: 'absolute',
+          top: 260,
           width: '100%',
           textAlign: 'center',
-          opacity: interpolate(frame, [15, 45], [0, 1], {extrapolateRight: 'clamp'}),
+          opacity: interpolate(frame, [12, 42], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText
@@ -430,50 +343,54 @@ const SceneOnePercent: React.FC = () => {
           color="#cccccc"
           weight={400}
         />
-        <div style={{height: 20}} />
+        <div style={{height: 18}} />
         <PersianText text="فقط کافیه ۱٪ بهتر از دیروز باشی" fontSize={44} color={NEON} weight={700} />
       </div>
     </AbsoluteFill>
   );
 };
 
-// ==================== Scene 7: Strong closing (53-60s) ====================
+// ==================== Scene 7: Closing ====================
 const SceneClosing: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
-  const scale = spring({frame, fps, config: {damping: 14}, from: 0.5, to: 1});
-  const glow = 0.08 + Math.sin(frame / 16) * 0.05;
+  const scale = spring({frame, fps, config: {damping: 13}, from: 0.4, to: 1});
+  const glow = 0.09 + Math.sin(frame / 15) * 0.05;
 
   return (
     <AbsoluteFill>
-      {/* Glow */}
       <div
         style={{
           position: 'absolute',
-          width: 700,
-          height: 700,
+          width: 720,
+          height: 720,
           borderRadius: '50%',
           background: `radial-gradient(circle, rgba(0,255,120,${glow}) 0%, transparent 70%)`,
-          top: '40%',
+          top: '42%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
         }}
       />
 
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute'}}>
-        <g transform={`translate(440, 980) scale(${scale})`}>
-          <StickFigure x={0} y={0} scale={1.3} pose="happy" color={NEON} />
-        </g>
-      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: 1020,
+          transform: `translateX(-50%) scale(${scale})`,
+        }}
+      >
+        <StickFigure scale={1.4} pose="happy" />
+      </div>
 
       <div
         style={{
           position: 'absolute',
-          top: 320,
+          top: 300,
           width: '100%',
           textAlign: 'center',
-          opacity: interpolate(frame, [20, 50], [0, 1], {extrapolateRight: 'clamp'}),
+          opacity: interpolate(frame, [18, 48], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         <PersianText
@@ -482,7 +399,7 @@ const SceneClosing: React.FC = () => {
           color="#ffffff"
           weight={700}
         />
-        <div style={{height: 28}} />
+        <div style={{height: 26}} />
         <PersianText
           text="چون همون‌ها هستن که\nدر نهایت سرنوشتت رو می‌سازن"
           fontSize={40}
