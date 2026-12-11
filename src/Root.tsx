@@ -3,10 +3,19 @@ import {Composition} from 'remotion';
 import {MinimalReel} from './compositions/MinimalReel';
 import {SmallHabits} from './compositions/SmallHabits';
 import {AutoConceptReel} from './compositions/AutoConceptReel';
+import {FearOfStarting} from './compositions/FearOfStarting';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="FearOfStarting"
+        component={FearOfStarting}
+        durationInFrames={1360}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
       <Composition
         id="AutoConceptReel"
         component={AutoConceptReel}
