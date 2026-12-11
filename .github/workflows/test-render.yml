@@ -27,26 +27,26 @@ jobs:
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
 
-      - name: Render AutoConceptReel (skill-driven)
+      - name: Render FearOfStarting
         run: |
           mkdir -p out
-          npx remotion render src/index.ts AutoConceptReel out/auto-concept.mp4 \
+          npx remotion render src/index.ts FearOfStarting out/fear-of-starting.mp4 \
             --log=error \
             --concurrency=2
 
       - name: Check output
         run: |
           ls -lh out/
-          if [ ! -f out/auto-concept.mp4 ]; then
+          if [ ! -f out/fear-of-starting.mp4 ]; then
             echo "Render failed - no output file"
             exit 1
           fi
           echo "Render successful!"
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/auto-concept.mp4 || true
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/fear-of-starting.mp4 || true
 
       - name: Upload test video
         uses: actions/upload-artifact@v4
         with:
-          name: auto-concept-reel
-          path: out/auto-concept.mp4
+          name: fear-of-starting-reel
+          path: out/fear-of-starting.mp4
           retention-days: 5
