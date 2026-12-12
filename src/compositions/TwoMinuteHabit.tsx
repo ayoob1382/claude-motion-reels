@@ -8,366 +8,375 @@ import {
   Sequence,
 } from 'remotion';
 
-const BG = '#050505';
-const FG = '#F2F2F2';
-const MUTED = '#8A8A8A';
-const ACCENT = '#39FF88';
+/**
+ * Visual contract (user):
+ * - ~90% line art carries the story
+ * - ~10% type: 1–2 words only, complementary label
+ * - Subject fills most of the frame
+ * - Continuous progress motion per beat (no enter-then-freeze)
+ */
+
+const BG = '#070707';
+const LINE = '#F5F5F5';
+const ACCENT = '#3DFF9A';
+const DIM = '#3A3A3A';
 
 const clamp = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const};
 
-const TypeBlock: React.FC<{
-  lines: {t: string; color?: string; size?: number}[];
-  opacity: number;
-  y?: number;
-}> = ({lines, opacity, y = 0}) => (
+const Label: React.FC<{text: string; opacity: number; accent?: boolean}> = ({
+  text,
+  opacity,
+  accent,
+}) => (
   <div
     style={{
       opacity,
-      transform: `translateY(${y}px)`,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 14,
-      textAlign: 'center',
-      padding: '0 72px',
-      direction: 'rtl',
+      color: accent ? ACCENT : LINE,
+      fontSize: 44,
+      fontWeight: 800,
       fontFamily: 'Vazirmatn, Tahoma, sans-serif',
+      letterSpacing: '-0.03em',
+      direction: 'rtl',
+      textAlign: 'center',
     }}
   >
-    {lines.map((l, i) => (
-      <div
-        key={i}
-        style={{
-          color: l.color ?? FG,
-          fontSize: l.size ?? 52,
-          fontWeight: 700,
-          lineHeight: 1.25,
-          letterSpacing: '-0.02em',
-        }}
-      >
-        {l.t}
-      </div>
-    ))}
+    {text}
   </div>
 );
 
-/** Path day1→day7 that snaps in the middle */
-const BrokenPath: React.FC<{progress: number}> = ({progress}) => {
-  const gap = interpolate(progress, [0.25, 0.7], [0, 90], clamp);
-  const fadeEnds = interpolate(progress, [0.55, 1], [1, 0.25], clamp);
+/* ─── Beat 1: path grows then snaps (habits die) ─── */
+const PathSnap: React.FC<{t: number}> = ({t}) => {
+  const draw = interpolate(t, [0, 0.45], [0, 1], clamp);
+  const gap = interpolate(t, [0.45, 0.85], [0, 110], clamp);
+  const xFade = interpolate(t, [0.5, 0.75], [0, 1], clamp);
+  const wobble = Math.sin(t * 18) * (t > 0.45 && t < 0.9 ? 6 : 0);
+
   return (
-    <svg width={720} height={120} viewBox="0 0 720 120" style={{overflow: 'visible'}}>
-      <line x1={40} y1={60} x2={360 - gap} y2={60} stroke={ACCENT} strokeWidth={6} strokeLinecap="round" opacity={fadeEnds} />
-      <line x1={360 + gap} y1={60} x2={680} y2={60} stroke={ACCENT} strokeWidth={6} strokeLinecap="round" opacity={fadeEnds} />
-      {progress > 0.35 && (
-        <>
-          <line x1={340} y1={30} x2={380} y2={90} stroke={ACCENT} strokeWidth={5} opacity={interpolate(progress, [0.35, 0.55], [0, 1], clamp)} />
-          <line x1={380} y1={30} x2={340} y2={90} stroke={ACCENT} strokeWidth={5} opacity={interpolate(progress, [0.35, 0.55], [0, 1], clamp)} />
-        </>
-      )}
-      <text x={40} y={100} fill={MUTED} fontSize={22} fontFamily="Vazirmatn, sans-serif">روز ۱</text>
-      <text x={620} y={100} fill={MUTED} fontSize={22} fontFamily="Vazirmatn, sans-serif">روز ۷</text>
+    <svg width={900} height={900} viewBox="0 0 900 900">
+      {/* day ticks */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const x = 80 + i * 120;
+        const on = draw > i / 7;
+        return (
+          <g key={i} opacity={on ? 1 : 0.15}>
+            <circle cx={x} cy={450} r={10} fill={i < 3 ? ACCENT : DIM} />
+          </g>
+        );
+      })}
+      {/* left segment */}
+      <line
+        x1={80}
+        y1={450 + wobble}
+        x2={440 - gap / 2}
+        y2={450 + wobble}
+        stroke={ACCENT}
+        strokeWidth={14}
+        strokeLinecap="round"
+        strokeDasharray={400}
+        strokeDashoffset={400 * (1 - draw)}
+      />
+      {/* right segment */}
+      <line
+        x1={460 + gap / 2}
+        y1={450 - wobble}
+        x2={800}
+        y2={450 - wobble}
+        stroke={ACCENT}
+        strokeWidth={14}
+        strokeLinecap="round"
+        opacity={draw}
+      />
+      {/* X break */}
+      <g opacity={xFade} stroke={LINE} strokeWidth={12} strokeLinecap="round">
+        <line x1={400} y1={400} x2={500} y2={500} />
+        <line x1={500} y1={400} x2={400} y2={500} />
+      </g>
     </svg>
   );
 };
 
-/** Goal open vs Start walled */
-const GoalVsStart: React.FC<{wall: number}> = ({wall}) => {
-  const r = 8 + wall * 18;
+/* ─── Beat 2: wall grows around START node, GOAL stays open ─── */
+const FearWall: React.FC<{t: number}> = ({t}) => {
+  const wall = interpolate(t, [0.1, 0.9], [0, 1], clamp);
+  const bars = 12;
   return (
-    <svg width={900} height={320} viewBox="0 0 900 320">
-      {/* Goal — open */}
-      <rect x={80} y={80} width={280} height={160} rx={16} fill="none" stroke={MUTED} strokeWidth={4} />
-      <text x={220} y={170} textAnchor="middle" fill={FG} fontSize={36} fontFamily="Vazirmatn, sans-serif" fontWeight={700}>
-        هدف
-      </text>
-      {/* Start — walled */}
-      <rect x={540} y={80} width={280} height={160} rx={16} fill="none" stroke={ACCENT} strokeWidth={4} />
-      <text x={680} y={170} textAnchor="middle" fill={FG} fontSize={36} fontFamily="Vazirmatn, sans-serif" fontWeight={700}>
-        شروع
-      </text>
-      {/* Wall bars growing around start */}
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-        const cx = 680 + Math.cos(a) * (90 + r);
-        const cy = 160 + Math.sin(a) * (70 + r * 0.6);
+    <svg width={900} height={1100} viewBox="0 0 900 1100">
+      {/* GOAL — open circle */}
+      <circle cx={250} cy={520} r={120} fill="none" stroke={DIM} strokeWidth={10} />
+      <circle cx={250} cy={520} r={18} fill={DIM} />
+      {/* START — center */}
+      <circle cx={650} cy={520} r={18} fill={ACCENT} />
+      {/* expanding cage around START */}
+      {Array.from({length: bars}).map((_, i) => {
+        const a = (i / bars) * Math.PI * 2 - Math.PI / 2;
+        const inner = 70;
+        const outer = 70 + wall * 160;
+        const x1 = 650 + Math.cos(a) * inner;
+        const y1 = 520 + Math.sin(a) * inner;
+        const x2 = 650 + Math.cos(a) * outer;
+        const y2 = 520 + Math.sin(a) * outer;
         return (
           <line
             key={i}
-            x1={680 + Math.cos(a) * 70}
-            y1={160 + Math.sin(a) * 50}
-            x2={cx}
-            y2={cy}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
             stroke={ACCENT}
-            strokeWidth={5}
+            strokeWidth={10}
             strokeLinecap="round"
-            opacity={0.4 + wall * 0.6}
+            opacity={0.35 + wall * 0.65}
           />
+        );
+      })}
+      {/* ring */}
+      <circle
+        cx={650}
+        cy={520}
+        r={70 + wall * 160}
+        fill="none"
+        stroke={ACCENT}
+        strokeWidth={6}
+        opacity={0.25 + wall * 0.4}
+      />
+    </svg>
+  );
+};
+
+/* ─── Beat 3: giant rectangle shrinks to tiny square ─── */
+const ShrinkBlock: React.FC<{t: number}> = ({t}) => {
+  const s = interpolate(t, [0.05, 0.95], [1, 0.18], clamp);
+  const w = 720 * s;
+  const h = 720 * s;
+  const corner = 40 * s;
+  return (
+    <svg width={900} height={1100} viewBox="0 0 900 1100">
+      <rect
+        x={(900 - w) / 2}
+        y={(1100 - h) / 2}
+        width={w}
+        height={h}
+        rx={corner}
+        fill="none"
+        stroke={ACCENT}
+        strokeWidth={Math.max(6, 16 * s)}
+      />
+      {/* inner crosshatch fades as it shrinks */}
+      <g opacity={interpolate(t, [0, 0.55], [0.35, 0], clamp)} stroke={DIM} strokeWidth={4}>
+        <line x1={200} y1={350} x2={700} y2={750} />
+        <line x1={700} y1={350} x2={200} y2={750} />
+        <line x1={200} y1={550} x2={700} y2={550} />
+        <line x1={450} y1={300} x2={450} y2={800} />
+      </g>
+    </svg>
+  );
+};
+
+/* ─── Beat 4: three stacked heavy bars collapse to dots ─── */
+const ThreeCollapse: React.FC<{t: number}> = ({t}) => {
+  const items = [0, 1, 2];
+  return (
+    <svg width={900} height={1100} viewBox="0 0 900 1100">
+      {items.map((i) => {
+        const local = interpolate(t, [i * 0.22, i * 0.22 + 0.4], [0, 1], clamp);
+        const w = interpolate(local, [0, 1], [640, 28], clamp);
+        const y = 280 + i * 220;
+        return (
+          <g key={i}>
+            <rect
+              x={(900 - w) / 2}
+              y={y}
+              width={w}
+              height={90}
+              rx={20}
+              fill="none"
+              stroke={ACCENT}
+              strokeWidth={12}
+            />
+            {/* residual dot when collapsed */}
+            <circle
+              cx={450}
+              cy={y + 45}
+              r={14}
+              fill={ACCENT}
+              opacity={interpolate(local, [0.7, 1], [0, 1], clamp)}
+            />
+          </g>
         );
       })}
     </svg>
   );
 };
 
-/** Big block shrinks to small 2-min box */
-const ShrinkRule: React.FC<{t: number}> = ({t}) => {
-  const scale = interpolate(t, [0, 1], [1, 0.28], clamp);
-  const labelOpacity = interpolate(t, [0.55, 0.85], [0, 1], clamp);
-  const bigOpacity = interpolate(t, [0.4, 0.75], [1, 0], clamp);
+/* ─── Beat 5: sealed door swings open, path draws out ─── */
+const DoorOpen: React.FC<{t: number}> = ({t}) => {
+  const open = interpolate(t, [0.05, 0.55], [0, 1], clamp);
+  const path = interpolate(t, [0.4, 0.95], [0, 1], clamp);
+  const doorW = interpolate(open, [0, 1], [220, 36], clamp);
   return (
-    <div style={{position: 'relative', width: 520, height: 320, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-      <div
-        style={{
-          width: 480,
-          height: 260,
-          border: `5px solid ${ACCENT}`,
-          borderRadius: 20,
-          transform: `scale(${scale})`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'rgba(57,255,136,0.04)',
-        }}
-      >
-        <div style={{opacity: bigOpacity, color: FG, fontSize: 40, fontWeight: 700, fontFamily: 'Vazirmatn, sans-serif', direction: 'rtl'}}>
-          ۱ ساعت ورزش
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            opacity: labelOpacity,
-            color: ACCENT,
-            fontSize: 48,
-            fontWeight: 800,
-            fontFamily: 'Vazirmatn, sans-serif',
-            direction: 'rtl',
-          }}
-        >
-          ۲ دقیقه
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/** Before → after line shrink for examples */
-const ExampleRow: React.FC<{before: string; after: string; t: number}> = ({before, after, t}) => {
-  const w = interpolate(t, [0, 1], [420, 120], clamp);
-  const showAfter = interpolate(t, [0.45, 0.75], [0, 1], clamp);
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 10,
-        marginBottom: 28,
-        direction: 'rtl',
-        fontFamily: 'Vazirmatn, sans-serif',
-      }}
-    >
-      <div style={{color: MUTED, fontSize: 28, opacity: 1 - showAfter * 0.7}}>{before}</div>
-      <div style={{width: w, height: 5, background: ACCENT, borderRadius: 3}} />
-      <div style={{color: ACCENT, fontSize: 36, fontWeight: 700, opacity: showAfter}}>{after}</div>
-    </div>
-  );
-};
-
-/** Door opens then path draws */
-const PermissionDoor: React.FC<{t: number}> = ({t}) => {
-  const open = interpolate(t, [0, 0.55], [0, 1], clamp);
-  const path = interpolate(t, [0.45, 1], [0, 1], clamp);
-  const doorAngle = open * 55;
-  return (
-    <svg width={700} height={360} viewBox="0 0 700 360">
-      {/* Frame */}
-      <rect x={250} y={40} width={200} height={260} rx={8} fill="none" stroke={MUTED} strokeWidth={5} />
-      {/* Door panel rotating open (fake perspective with width) */}
-      <g transform={`translate(250,40)`}>
-        <rect
-          x={0}
-          y={0}
-          width={200 * (1 - open * 0.75)}
-          height={260}
-          rx={6}
-          fill="#0a0a0a"
-          stroke={ACCENT}
-          strokeWidth={5}
-        />
-      </g>
-      {/* Path after open */}
+    <svg width={900} height={1100} viewBox="0 0 900 1100">
+      {/* frame — large */}
+      <rect x={240} y={180} width={420} height={620} rx={16} fill="none" stroke={DIM} strokeWidth={14} />
+      {/* door leaf shrinking open to the left edge */}
+      <rect
+        x={250}
+        y={195}
+        width={doorW}
+        height={590}
+        rx={10}
+        fill="#0b0b0b"
+        stroke={ACCENT}
+        strokeWidth={12}
+      />
+      {/* handle */}
+      <circle cx={250 + doorW - 28} cy={490} r={14} fill={ACCENT} opacity={1 - open * 0.5} />
+      {/* path shooting forward */}
       <path
-        d={`M350 300 C 350 ${300 - path * 40}, 480 ${220 - path * 20}, ${350 + path * 280} ${180 - path * 40}`}
+        d={`M460 800 C 520 ${800 - path * 120}, 620 ${700 - path * 80}, ${460 + path * 320} ${620 - path * 160}`}
         fill="none"
         stroke={ACCENT}
-        strokeWidth={6}
+        strokeWidth={14}
         strokeLinecap="round"
-        strokeDasharray={400}
-        strokeDashoffset={400 * (1 - path)}
+        strokeDasharray={500}
+        strokeDashoffset={500 * (1 - path)}
       />
-      <circle cx={350 + path * 280} cy={180 - path * 40} r={8} fill={ACCENT} opacity={path} />
+      <circle
+        cx={460 + path * 320}
+        cy={620 - path * 160}
+        r={16}
+        fill={ACCENT}
+        opacity={path}
+      />
     </svg>
   );
 };
 
-const CheckMark: React.FC<{t: number}> = ({t}) => {
-  const draw = interpolate(t, [0, 1], [0, 1], clamp);
+/* ─── Beat 6: check draws big ─── */
+const BigCheck: React.FC<{t: number}> = ({t}) => {
+  const draw = interpolate(t, [0.1, 0.85], [0, 1], clamp);
   return (
-    <svg width={220} height={220} viewBox="0 0 100 100">
+    <svg width={900} height={900} viewBox="0 0 100 100">
       <path
-        d="M18 52 L40 74 L82 28"
+        d="M18 52 L40 74 L82 26"
         fill="none"
         stroke={ACCENT}
-        strokeWidth={8}
+        strokeWidth={7}
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeDasharray={120}
-        strokeDashoffset={120 * (1 - draw)}
+        strokeDasharray={140}
+        strokeDashoffset={140 * (1 - draw)}
       />
     </svg>
   );
 };
 
-// —— Beats (frames @ 30fps) ——
-// 0-120 hook | 120-240 conflict | 240-390 rule | 390-630 examples | 630-780 permission | 780-900 cta
+// timings @30fps — 30s total
+// 0-150 path | 150-300 wall | 300-480 shrink | 480-660 collapse | 660-810 door | 810-900 check
 
 export const TwoMinuteHabit: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
   return (
-    <AbsoluteFill style={{backgroundColor: BG, justifyContent: 'center', alignItems: 'center'}}>
-      {/* 1 HOOK — path breaks */}
-      <Sequence from={0} durationInFrames={120}>
+    <AbsoluteFill style={{backgroundColor: BG}}>
+      {/* 1 PATH SNAP — label: می‌میرد */}
+      <Sequence from={0} durationInFrames={150}>
         {(() => {
           const f = frame;
-          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
-          const p = interpolate(f, [20, 100], [0, 1], clamp);
-          return (
-            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 48}}>
-              <TypeBlock
-                opacity={enter}
-                y={(1 - enter) * 30}
-                lines={[
-                  {t: '۹۰٪ عادت‌ها', size: 56},
-                  {t: 'قبل از روز ۳ می‌میرن', color: ACCENT, size: 56},
-                ]}
-              />
-              <BrokenPath progress={p} />
-            </AbsoluteFill>
-          );
-        })()}
-      </Sequence>
-
-      {/* 2 CONFLICT — wall around start */}
-      <Sequence from={120} durationInFrames={120}>
-        {(() => {
-          const f = frame - 120;
-          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
-          const wall = interpolate(f, [15, 95], [0, 1], clamp);
-          return (
-            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 36}}>
-              <TypeBlock
-                opacity={enter}
-                lines={[
-                  {t: 'مغز از هدف نمی‌ترسد', size: 44, color: MUTED},
-                  {t: 'از شروع می‌ترسد', size: 56, color: ACCENT},
-                ]}
-              />
-              <div style={{opacity: enter}}>
-                <GoalVsStart wall={wall} />
-              </div>
-            </AbsoluteFill>
-          );
-        })()}
-      </Sequence>
-
-      {/* 3 RULE — shrink */}
-      <Sequence from={240} durationInFrames={150}>
-        {(() => {
-          const f = frame - 240;
-          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
-          const shrink = interpolate(f, [25, 130], [0, 1], clamp);
-          return (
-            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 40}}>
-              <TypeBlock
-                opacity={enter}
-                lines={[
-                  {t: 'قانون ساده', size: 36, color: MUTED},
-                  {t: 'کمتر از ۲ دقیقه', size: 58, color: ACCENT},
-                ]}
-              />
-              <div style={{opacity: enter}}>
-                <ShrinkRule t={shrink} />
-              </div>
-            </AbsoluteFill>
-          );
-        })()}
-      </Sequence>
-
-      {/* 4 EXAMPLES */}
-      <Sequence from={390} durationInFrames={240}>
-        {(() => {
-          const f = frame - 390;
-          const enter = spring({frame: f, fps, config: {damping: 18, stiffness: 110}});
-          const t1 = interpolate(f, [10, 70], [0, 1], clamp);
-          const t2 = interpolate(f, [70, 130], [0, 1], clamp);
-          const t3 = interpolate(f, [130, 200], [0, 1], clamp);
+          const t = interpolate(f, [0, 140], [0, 1], clamp);
+          const labelIn = spring({frame: f - 90, fps, config: {damping: 14, stiffness: 120}});
           return (
             <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
-              <div style={{opacity: enter, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-                <TypeBlock opacity={1} lines={[{t: 'مثال', size: 32, color: MUTED}]} />
-                <div style={{height: 28}} />
-                <ExampleRow before="باشگاه کامل" after="فقط کفش" t={t1} />
-                <ExampleRow before="کتاب ۲۰۰ صفحه" after="فقط ۱ صفحه" t={t2} />
-                <ExampleRow before="مرتب‌کردن خانه" after="فقط ۱ ظرف" t={t3} />
+              <PathSnap t={t} />
+              <div style={{position: 'absolute', bottom: 220}}>
+                <Label text="می‌میرد" opacity={Math.max(0, labelIn)} accent />
               </div>
             </AbsoluteFill>
           );
         })()}
       </Sequence>
 
-      {/* 5 PERMISSION — door + path */}
-      <Sequence from={630} durationInFrames={150}>
+      {/* 2 FEAR WALL — label: شروع */}
+      <Sequence from={150} durationInFrames={150}>
         {(() => {
-          const f = frame - 630;
-          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
-          const t = interpolate(f, [10, 130], [0, 1], clamp);
+          const f = frame - 150;
+          const t = interpolate(f, [0, 140], [0, 1], clamp);
+          const labelIn = spring({frame: f - 20, fps, config: {damping: 14, stiffness: 120}});
           return (
-            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 28}}>
-              <TypeBlock
-                opacity={enter}
-                lines={[
-                  {t: 'هدف کافی‌بودن نیست', size: 36, color: MUTED},
-                  {t: 'اجازهٔ شروع است', size: 54, color: ACCENT},
-                ]}
-              />
-              <div style={{opacity: enter}}>
-                <PermissionDoor t={t} />
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <FearWall t={t} />
+              <div style={{position: 'absolute', bottom: 180}}>
+                <Label text="شروع" opacity={Math.max(0, labelIn)} accent />
               </div>
             </AbsoluteFill>
           );
         })()}
       </Sequence>
 
-      {/* 6 CTA */}
-      <Sequence from={780} durationInFrames={120}>
+      {/* 3 SHRINK — label: ۲ دقیقه */}
+      <Sequence from={300} durationInFrames={180}>
         {(() => {
-          const f = frame - 780;
-          const enter = spring({frame: f, fps, config: {damping: 14, stiffness: 130}});
-          const check = interpolate(f, [20, 80], [0, 1], clamp);
+          const f = frame - 300;
+          const t = interpolate(f, [0, 170], [0, 1], clamp);
+          const labelIn = spring({frame: f - 100, fps, config: {damping: 14, stiffness: 120}});
           return (
-            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 36}}>
-              <TypeBlock
-                opacity={enter}
-                y={(1 - enter) * 24}
-                lines={[
-                  {t: 'امروز یک عادت را', size: 44},
-                  {t: '۲ دقیقه‌ای کن', size: 60, color: ACCENT},
-                ]}
-              />
-              <div style={{opacity: enter}}>
-                <CheckMark t={check} />
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <ShrinkBlock t={t} />
+              <div style={{position: 'absolute', bottom: 180}}>
+                <Label text="۲ دقیقه" opacity={Math.max(0, labelIn)} accent />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
+      </Sequence>
+
+      {/* 4 THREE COLLAPSE — label: کوچک */}
+      <Sequence from={480} durationInFrames={180}>
+        {(() => {
+          const f = frame - 480;
+          const t = interpolate(f, [0, 170], [0, 1], clamp);
+          const labelIn = spring({frame: f - 90, fps, config: {damping: 14, stiffness: 120}});
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <ThreeCollapse t={t} />
+              <div style={{position: 'absolute', bottom: 160}}>
+                <Label text="کوچک" opacity={Math.max(0, labelIn)} accent />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
+      </Sequence>
+
+      {/* 5 DOOR — label: اجازه */}
+      <Sequence from={660} durationInFrames={150}>
+        {(() => {
+          const f = frame - 660;
+          const t = interpolate(f, [0, 140], [0, 1], clamp);
+          const labelIn = spring({frame: f - 70, fps, config: {damping: 14, stiffness: 120}});
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <DoorOpen t={t} />
+              <div style={{position: 'absolute', bottom: 160}}>
+                <Label text="اجازه" opacity={Math.max(0, labelIn)} accent />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
+      </Sequence>
+
+      {/* 6 CHECK — label: امروز */}
+      <Sequence from={810} durationInFrames={90}>
+        {(() => {
+          const f = frame - 810;
+          const t = interpolate(f, [0, 80], [0, 1], clamp);
+          const labelIn = spring({frame: f - 30, fps, config: {damping: 14, stiffness: 120}});
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <div style={{width: 700, height: 700}}>
+                <BigCheck t={t} />
+              </div>
+              <div style={{position: 'absolute', bottom: 220}}>
+                <Label text="امروز" opacity={Math.max(0, labelIn)} accent />
               </div>
             </AbsoluteFill>
           );
