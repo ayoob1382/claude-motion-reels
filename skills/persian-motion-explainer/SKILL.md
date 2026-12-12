@@ -1,184 +1,159 @@
 ---
 name: persian-motion-explainer
 description: |
-  Use this skill whenever the user gives a Persian (or English) motivational/educational
-  script and wants a vertical motion-graphics reel (9:16). Turns script → beats → metaphors
-  → continuously animated Remotion scenes. FORBIDS enter-then-freeze. Every scene must
-  keep a primary motion running for its full duration. Verify motion across multiple
-  frames per beat before delivery.
-version: 2.0.0
+  Use for Persian/English motivational or educational vertical reels (9:16).
+  Default visual system: kinetic typography + neon line art. Script → beats →
+  type/line motion plan → Remotion. Continuous motion for full beat duration.
+  FORBIDS enter-then-freeze. Stick figures are optional secondary only.
+version: 3.0.0
 ---
 
-# Persian Motion Explainer Skill (v2)
+# Persian Motion Explainer Skill (v3)
 
-Goal: a vertical (1080×1920) Remotion reel where visuals **show the concept** and
-**keep moving** for the whole beat — not a quick pop-in and a static hold.
+**Default style: kinetic typography + line art** (not stick-figure theater).
 
----
-
-## 0. Non-negotiable quality bar
-
-A stranger watching **muted** must:
-1. Understand the idea from the pictures alone.
-2. See **meaningful change** between early / mid / late frames of **each** beat.
-
-If mid-scene frames look almost the same as the post-enter frame → **reject and rewrite**.
-Do not ship enter-then-freeze.
+Goal: vertical 1080×1920 Remotion reel where:
+1. Words and lines **show the concept**
+2. Primary motion runs for the **entire** beat (no pop-in then freeze)
 
 ---
 
-## 1. Pipeline (never skip)
+## 0. Quality bar
 
-1. Lock one core idea (one sentence).
-2. Split into 4–7 beats.
-3. For each beat: concept + **one moving metaphor** + **primary motion type**.
-4. Implement with progress-driven motion (see §5).
-5. Render → verify **motion**, not only layout → fix → deliver.
+Muted viewer must:
+1. Get the idea from type + lines alone.
+2. See clear change between early / mid / late frames of **each** beat.
 
-Output before coding:
+Mid ≈ post-enter still → **reject**. Do not ship enter-then-freeze.
+
+---
+
+## 1. Visual system (default)
+
+### Hero: type
+- One idea per beat; **≤ ~6 words** on screen.
+- Large Persian type (titles ~56–72px, secondary ~40–48px).
+- Font: Vazirmatn (or project `PersianText`).
+- Accent color on the **key word**; rest white/muted.
+- Type **moves** across the beat: scale, slide, weight emphasis, underline draw,
+  cross-out, word swap, tracking — not only opacity fade.
+
+### Support: line art
+- Simple neon strokes on dark ground (`#050505`, accent `#00e676`).
+- Lines **draw**, gaps **open**, connectors **grow**, boxes **trace** — tied to full-beat progress.
+- No photos, no complex illustration, no UI chrome (progress bars, step numbers).
+
+### Stick figure (optional only)
+- Not the default. Use only if the user asks or a beat truly needs a body.
+- If used: secondary to type/lines; never the sole motion; no whole-SVG `rotate`.
+
+### Canvas
+- 1080×1920, 30fps (60 optional later).
+- Type + line group should dominate the useful frame; avoid a tiny mark in a void.
+
+---
+
+## 2. Pipeline (never skip)
+
+1. Core idea in one sentence.
+2. 4–7 beats (Problem → Truth → Mechanism → Payoff when it fits).
+3. Beat table **before coding**:
 
 ```
-| # | Beat text | Concept | Metaphor | Primary motion (full duration) |
+| # | On-screen text | Concept | Line motif | Type motion (full duration) | Line motion (full duration) |
 ```
 
-Primary motion examples: `walk-along-path`, `path-draw`, `stack-stagger`,
-`gap-open`, `orbit-in-place`, `door-open`, `circle-fill`, `line-grow`.
+4. Implement with progress-driven motion (§5).
+5. Render → 3-frame motion check per beat → fix → deliver.
 
 ---
 
-## 2. Script → beats
+## 3. Concept → type + line motifs
 
-Prefer: Problem → Truth → Mechanism (1–3) → Payoff.
-
-- One idea per beat.
-- On-screen text ≤ ~6 words per beat; large type.
-- ~3–6 seconds per beat without VO; or time from VO (~2.2–2.5 words/sec).
-
----
-
-## 3. Concept → metaphor
-
-| Concept family        | Metaphors that can MOVE                              |
-|-----------------------|------------------------------------------------------|
-| Fear / hesitation     | Closed door + slight sway; incomplete circle filling |
-| Knowing vs doing      | Map vs ground path; gap between two nodes            |
-| Start / first step    | Figure walks; path draws ahead                         |
-| Growth / compound     | Seed grows; snowball; items stack over time          |
-| Stuck / only learning | Orbit walk in a circle (not whole-SVG rotate)        |
-| Invitation / CTA      | Door opens through the beat; figure steps through    |
+| Concept              | Type idea                         | Line motif                          |
+|----------------------|-----------------------------------|-------------------------------------|
+| Pain / contradiction | Question word pulses / scales     | Broken line; two nodes far apart    |
+| False belief         | Word crossed out over the beat    | Stack of strokes / false checkmarks |
+| Real problem         | Key phrase slides in / holds      | Gap widens between two labels       |
+| Knowing vs doing     | «دانستن» dim, «انجام» brightens   | Map stroke vs ground path           |
+| Stuck                | Same word loops position slightly | Circle / loop path draws            |
+| CTA / first step     | Imperative grows or underlines    | Path draws forward                  |
 
 Rules:
-- Metaphor must support **continuous** motion for the full beat duration.
-- Static icons with only text fade-in are forbidden as the only motion.
-- Drawable with SVG + stick figure only.
+- Every beat needs **type motion** and/or **line motion** lasting the full beat.
+- Fade-in of static text alone is not enough.
+- Prefer one line motif per beat; do not clutter.
 
 ---
 
-## 4. Visual system
+## 4. Motion execution
 
-- Canvas: 1080×1920, 30fps (60fps optional later), ground `#050505`, accent `#00e676`.
-- Subject fills ~70–85% of useful frame; figure body height ~280–400px.
-- Text: 48–64 / 36–44. No progress bars, step numbers, corner chrome.
-
-Scale matters, but **motion correctness outranks empty-space perfection**.
-Never sacrifice continuous motion to obsess over padding.
-
----
-
-## 5. Motion execution (the core fix)
-
-### 5.1 Progress owns the scene
-
-Inside each scene, define:
+### 4.1 Progress owns the scene
 
 ```ts
 const frame = useCurrentFrame();
-const {durationInFrames} = useVideoConfig(); // or pass sceneLength
-const progress = frame / Math.max(1, sceneLength - 1); // 0 → 1 across FULL scene
-```
-
-Drive the **primary** motion from `progress` (or from `interpolate(frame, [0, sceneLength-1], ...)`).
-
-Optional short spring only for secondary accents (text pop, small overshoot) —
-**never** as the only motion that ends at 20% of the scene.
-
-### 5.2 Forbidden pattern: enter-then-freeze
-
-**Illegal:**
-```ts
-// BAD: spring done by frame 25, then 120 frames of stillness
-const enter = spring({frame, fps, from: 0, to: 1});
-// ... draw static pose using enter only
-```
-
-**Required:**
-```ts
-// GOOD: position/path/growth tied to full scene length
 const t = interpolate(frame, [0, sceneLength - 1], [0, 1], {
   easing: Easing.inOut(Easing.cubic),
   extrapolateLeft: 'clamp',
   extrapolateRight: 'clamp',
 });
-const x = startX + t * (endX - startX);
-// walk cycle still runs from `frame` even while translating
+// primary type scale / x / underline / cross-out uses t
+// primary line dashoffset / gap / length uses t
 ```
 
-### 5.3 Primary motion must last the whole beat
+Short springs only for micro-accents — **never** the only motion ending by ~20% of the scene.
 
-| Intent            | Correct approach                                      | Wrong approach                    |
-|-------------------|-------------------------------------------------------|-----------------------------------|
-| Walk              | Translate with `t` + leg cycle from `frame` all beat  | Spring to point, then freeze      |
-| Path / line       | `strokeDashoffset` from full length → 0 over whole beat | Draw in 20 frames, hold           |
-| Stack             | Items keep appearing / settling across the beat       | All in by 1s, then static pile     |
-| Gap               | Distance grows with `t` until end                     | Snap open, hold                   |
-| Stuck / spin      | Walk on circle OR torso yaw; feet on ground           | `rotate()` entire figure SVG      |
-| Door              | Open angle eases across most of the beat              | Spring open instantly, hold       |
+### 4.2 Forbidden: enter-then-freeze
 
-### 5.4 Stick figure rules
+Illegal: spring/fade done early, then static hold until cut.
+Required: at least one of type or line still changing near the end of the beat.
 
-- Leg/arm swing: function of `frame` (ongoing cycle), not only of enter spring.
-- **Never** rotate the whole figure group to mean “confused / stuck”.
-  Use: path around a circle, or small left-right pace, or head/torso turn.
-- Anchor feet logically; rotation origin at feet/hip if any turn is needed.
+### 4.3 Preferred primary motions (full beat)
 
-### 5.5 Text timing
+| Motion            | How                                                      |
+|-------------------|----------------------------------------------------------|
+| Underline draw    | Line under key word; dashoffset 0→done over full beat    |
+| Cross-out         | Stroke grows over the wrong word over full beat          |
+| Scale emphasis    | Key word scale eases 0.92→1.08 (or similar) with `t`     |
+| Slide / swap      | Word moves or replaces another across the beat           |
+| Path / line draw  | `strokeDashoffset` from length→0 over full beat          |
+| Gap open          | Distance between two anchors grows with `t`              |
+| Stack strokes     | Strokes appear staggered across full duration            |
+| Loop / circle     | Arc draws or dot travels on path with `t`                |
 
-- Text may fade in over ~10–20 frames at scene start.
-- Subject and primary motion must be visible from early frames (no long empty lead).
-- Do not wait until frame 18 to show the only visual.
+### 4.4 Text timing
 
-### 5.6 Transitions between Sequences
+- Readable type on screen early (within first ~10–15 frames).
+- Continuous emphasis after that (scale, underline, color hold on key word).
+- No long empty lead-in.
 
-- Avoid cuts to nearly empty frames.
-- Prefer: motion already underway at frame 0 of the new scene; or 4–8 frame overlap
-  in design (shared element, continuous figure).
-- Hard cut is OK only if both outgoing and incoming frames are fully readable.
+### 4.5 Transitions
 
-### 5.7 Technical
+- Avoid cuts to near-empty frames.
+- Next beat should already have type or line visible at local frame 0.
+- Hard cut OK only if both sides are readable.
+
+### 4.6 Technical
 
 - Frame-driven only: `useCurrentFrame`, `interpolate`, `spring`, `Easing`.
-- No CSS `transition` / `animation` / `requestAnimationFrame`.
+- No CSS transitions/animations for core motion.
+- `useCurrentFrame()` inside `<Sequence>` is local to that sequence.
 - Clamp extrapolations.
-- Remotion `<Sequence>`: remember `useCurrentFrame()` is **local** to the sequence.
 
 ---
 
-## 6. Implementation checklist (every scene)
+## 5. Scene checklist
 
-- [ ] `sceneLength` known; primary motion uses nearly full `[0, sceneLength-1]`.
-- [ ] Early / mid / late frames of this scene would look different.
-- [ ] No whole-figure `rotate` for “stuck”.
-- [ ] Walk = translate + ongoing leg cycle.
-- [ ] Text short; subject readable early.
-- [ ] No progress bar / step index chrome.
-
-Prefer shared primitives under `src/components/` when they exist
-(`WalkCycle`, `DrawPath`, etc.). If missing, implement progress-based motion
-in the scene — do not fall back to enter-then-freeze.
+- [ ] On-screen text ≤ ~6 words; key word accented.
+- [ ] Primary type and/or line motion uses nearly full `[0, sceneLength-1]`.
+- [ ] Early / mid / late frames differ.
+- [ ] No progress bar / step numbers.
+- [ ] Stick figure absent unless explicitly required.
+- [ ] If figure used: secondary; no whole-group spin.
 
 ---
 
-## 7. Composition structure
+## 6. Composition
 
 ```tsx
 export const MyReel: React.FC = () => (
@@ -186,51 +161,49 @@ export const MyReel: React.FC = () => (
     <Sequence from={0} durationInFrames={150}>
       <SceneA />
     </Sequence>
-    {/* ... */}
   </AbsoluteFill>
 );
 ```
 
-- Register in `Root.tsx` with exact total `durationInFrames`.
-- Typical total: 25–45s (750–1350 frames at 30fps).
+Register in `Root.tsx` with exact total duration. Typical 25–45s at 30fps.
+
+Reuse `PersianText` and shared line helpers under `src/components/` when present.
 
 ---
 
-## 8. Verification (mandatory — motion first)
+## 7. Verification (mandatory)
 
-After render:
+After render, for **each** beat sample ~15% / ~50% / ~85% local frames:
 
-1. Sample **at least 3 frames per beat**: ~15%, ~50%, ~85% of that beat’s local timeline.
-2. For each beat ask:
-   - **Motion:** Do the three frames show clear change in the primary motion?
-   - **Concept:** Does the motion match the metaphor?
-   - **Readability:** Is text short and legible when present?
-3. Fail conditions (must fix before delivery):
-   - Mid ≈ early after enter (freeze).
-   - Whole stickman spinning upside down.
-   - Long stretch of empty or near-empty frame.
-   - Only text changes while drawing stays static for the whole beat.
-4. Layout/scale issues are secondary; fix motion failures first.
+1. **Motion:** clear change in type and/or line primary motion?
+2. **Concept:** does type+line match the idea?
+3. **Readability:** text short and legible?
 
-Do not tell the user “done” if step 2 fails for any beat.
+Fail and fix before delivery if:
+- Freeze after early enter
+- Only opacity flicker while layout is static all beat
+- Long empty frames
+- Unreadable wall of text
+
+Motion failures outrank minor padding issues.
 
 ---
 
-## 9. What this skill is NOT
+## 8. What this skill is NOT
 
-- Not kinetic typography only.
-- Not “spring in + hold pose + swap text”.
-- Not a license to ignore continuous motion because the metaphor table looked good.
-- Not solved by switching to 60fps alone (fps does not fix enter-then-freeze).
+- Not stick-figure choreography as the default.
+- Not “fade text in and hold”.
+- Not solved by 60fps alone.
+- Not a full paragraph on screen.
 
 ---
 
-## 10. Agent quick start
+## 9. Agent quick start
 
-1. Beat table including **Primary motion (full duration)** column.
-2. Confirm with user if metaphors are non-obvious.
-3. Code each scene with progress-based primary motion (§5).
-4. Render → 3-frame motion check per beat → fix freezes → deliver link.
+1. Output beat table with type motion + line motion columns.
+2. Confirm only if user asked or metaphors are ambiguous.
+3. Build scenes: type hero + line support, progress-based.
+4. Render → 3-frame check → fix freezes → deliver link.
 
-**Root cause of past failures:** treating “has a spring somewhere” as animation.
-**Correct standard:** primary motion is a function of time across the **entire** beat.
+**Past failure mode:** character animation that freezes or breaks.
+**Current standard:** kinetic type + drawing lines, moving for the whole beat.
