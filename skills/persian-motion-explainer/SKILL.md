@@ -2,184 +2,235 @@
 name: persian-motion-explainer
 description: |
   Use this skill whenever the user gives a Persian (or English) motivational/educational
-  script and wants a vertical motion-graphics reel (9:16). This skill turns a script into
-  a well-composed Remotion video: concept analysis → metaphor selection → scene design
-  with strong visual hierarchy → frame-driven animation. Do NOT hand-craft one-off videos
-  outside this process. Follow every rule below so the result looks intentional, not sparse.
-version: 1.0.0
+  script and wants a vertical motion-graphics reel (9:16). Turns script → beats → metaphors
+  → continuously animated Remotion scenes. FORBIDS enter-then-freeze. Every scene must
+  keep a primary motion running for its full duration. Verify motion across multiple
+  frames per beat before delivery.
+version: 2.0.0
 ---
 
-# Persian Motion Explainer Skill
+# Persian Motion Explainer Skill (v2)
 
-Goal: from a short script, produce a vertical (1080×1920) Remotion composition whose
-visuals **show the concept**, not just put text on a black screen.
-
-This skill combines:
-- concept → metaphor mapping
-- execution rules from strong explainer practice (subject fills the frame, few words,
-  continuous motion, no chrome)
+Goal: a vertical (1080×1920) Remotion reel where visuals **show the concept** and
+**keep moving** for the whole beat — not a quick pop-in and a static hold.
 
 ---
 
-## 1. Never skip these steps
+## 0. Non-negotiable quality bar
 
-1. **Lock the core idea** — one sentence the viewer should remember.
-2. **Break the script into beats** (4–7 beats for a 25–45s reel).
-3. **For every beat, decide one metaphor** that makes the idea visible.
-4. **Design the visual system once** (colors, scale rules, stick-figure size).
-5. **Build scenes so the subject fills ~70–85% of the useful frame**.
-6. **Verify with stills** before calling the video done.
+A stranger watching **muted** must:
+1. Understand the idea from the pictures alone.
+2. See **meaningful change** between early / mid / late frames of **each** beat.
 
-Do not jump straight to writing React components.
+If mid-scene frames look almost the same as the post-enter frame → **reject and rewrite**.
+Do not ship enter-then-freeze.
+
+---
+
+## 1. Pipeline (never skip)
+
+1. Lock one core idea (one sentence).
+2. Split into 4–7 beats.
+3. For each beat: concept + **one moving metaphor** + **primary motion type**.
+4. Implement with progress-driven motion (see §5).
+5. Render → verify **motion**, not only layout → fix → deliver.
+
+Output before coding:
+
+```
+| # | Beat text | Concept | Metaphor | Primary motion (full duration) |
+```
+
+Primary motion examples: `walk-along-path`, `path-draw`, `stack-stagger`,
+`gap-open`, `orbit-in-place`, `door-open`, `circle-fill`, `line-grow`.
 
 ---
 
 ## 2. Script → beats
 
-Split the script into narrative beats. Prefer this arc when it fits:
+Prefer: Problem → Truth → Mechanism (1–3) → Payoff.
 
-| Stage        | Job                                      |
-|--------------|------------------------------------------|
-| Problem      | Name the pain in the viewer’s words      |
-| Truth        | Show why the usual approach fails        |
-| Mechanism    | Show how the better way works (1–3 steps)|
-| Payoff       | The after-state + clear invitation       |
-
-Rules:
 - One idea per beat.
-- Prefer short spoken lines. On-screen text ≤ ~6 words per beat.
-- Estimate duration: ~2.2–2.5 words/sec of VO, or 3–6 seconds per visual beat if no VO yet.
-
-Output a table:
-
-```
-| # | Beat text (short) | Concept | Metaphor |
-|---|-------------------|---------|----------|
-```
+- On-screen text ≤ ~6 words per beat; large type.
+- ~3–6 seconds per beat without VO; or time from VO (~2.2–2.5 words/sec).
 
 ---
 
-## 3. Concept → metaphor mapping
+## 3. Concept → metaphor
 
-Choose **one clear visual action** per concept. Prefer concrete, physical metaphors.
-
-| Concept family              | Good metaphors                                      |
-|----------------------------|-----------------------------------------------------|
-| Fear / hesitation          | Closed door, figure frozen, incomplete circle       |
-| Start / first step         | Foot crossing a line, path lighting up              |
-| Growth / compound          | Seed → plant, snowball, stacking items              |
-| Progress                   | Rising steps, path extending from “zero”            |
-| Incomplete / imperfect     | Crooked line that still goes forward                |
-| Invitation / action        | Door opening, figure walking through                |
-| Accumulation               | Books stacking, marks adding up                     |
+| Concept family        | Metaphors that can MOVE                              |
+|-----------------------|------------------------------------------------------|
+| Fear / hesitation     | Closed door + slight sway; incomplete circle filling |
+| Knowing vs doing      | Map vs ground path; gap between two nodes            |
+| Start / first step    | Figure walks; path draws ahead                         |
+| Growth / compound     | Seed grows; snowball; items stack over time          |
+| Stuck / only learning | Orbit walk in a circle (not whole-SVG rotate)        |
+| Invitation / CTA      | Door opens through the beat; figure steps through    |
 
 Rules:
-- One metaphor per beat. Do not switch analogies mid-video without a clear reason.
-- Metaphor must be drawable with simple SVG + stick figure (no photos, no complex illustration).
-- Prefer metaphors that **move** (draw, grow, open, walk) over static icons.
+- Metaphor must support **continuous** motion for the full beat duration.
+- Static icons with only text fade-in are forbidden as the only motion.
+- Drawable with SVG + stick figure only.
 
 ---
 
-## 4. Visual system (lock before coding)
+## 4. Visual system
 
-### Canvas
-- 1080 × 1920, 30 fps, dark ground (`#050505` or pure black).
-- Accent: one neon color (default `#00e676`). White/gray for secondary text.
+- Canvas: 1080×1920, 30fps (60fps optional later), ground `#050505`, accent `#00e676`.
+- Subject fills ~70–85% of useful frame; figure body height ~280–400px.
+- Text: 48–64 / 36–44. No progress bars, step numbers, corner chrome.
 
-### Scale (critical — this is where previous videos failed)
-- **Main subject** (door, circle, path, figure+object) must occupy roughly **70–85% of the
-  width or height of the active area**. If a still shows mostly empty black, scale up.
-- Stick figure: use a large scale (body height ~280–400 px in the 1920 frame, not tiny).
-- Text: titles 48–64 px, secondary 36–44 px. Prefer two short lines over one long sentence.
-
-### Chrome ban
-- No progress bars.
-- No step numbers (`01`, `Step 2`).
-- No decorative corner tags.
-
-### Motion principles
-- Everything is a function of `useCurrentFrame()` + `interpolate` / `spring`. No CSS transitions.
-- Enter with spring or eased interpolate; hold long enough to read; exit or transform into the next beat.
-- Prefer **continuous motion** inside a beat (path drawing, circle filling, figure walking)
-  over a static pose with only text fading in.
-- When possible, let an element from one beat become the seed of the next (same door that
-  was closed later opens; the same figure keeps walking).
+Scale matters, but **motion correctness outranks empty-space perfection**.
+Never sacrifice continuous motion to obsess over padding.
 
 ---
 
-## 5. Scene implementation checklist
+## 5. Motion execution (the core fix)
 
-For each scene component:
+### 5.1 Progress owns the scene
 
-- [ ] Subject is large enough (test: does it feel close to the camera?).
-- [ ] Figure scale ≥ 1.3 relative to a 1080-wide design, often 1.4–1.6.
-- [ ] On-screen text is short and large; never a full paragraph.
-- [ ] At least one meaningful motion happens during the hold (draw, grow, walk, open).
-- [ ] Timing uses named frame ranges or clear local constants, not magic numbers scattered.
-- [ ] Opacity / enter / exit are clamped.
+Inside each scene, define:
 
-Reusable pieces already in the repo:
-- `PersianText`
-- `StickFigure` / metaphor components under `src/components/metaphors/`
+```ts
+const frame = useCurrentFrame();
+const {durationInFrames} = useVideoConfig(); // or pass sceneLength
+const progress = frame / Math.max(1, sceneLength - 1); // 0 → 1 across FULL scene
+```
 
-Prefer improving those over inventing new one-off drawings every time.
+Drive the **primary** motion from `progress` (or from `interpolate(frame, [0, sceneLength-1], ...)`).
+
+Optional short spring only for secondary accents (text pop, small overshoot) —
+**never** as the only motion that ends at 20% of the scene.
+
+### 5.2 Forbidden pattern: enter-then-freeze
+
+**Illegal:**
+```ts
+// BAD: spring done by frame 25, then 120 frames of stillness
+const enter = spring({frame, fps, from: 0, to: 1});
+// ... draw static pose using enter only
+```
+
+**Required:**
+```ts
+// GOOD: position/path/growth tied to full scene length
+const t = interpolate(frame, [0, sceneLength - 1], [0, 1], {
+  easing: Easing.inOut(Easing.cubic),
+  extrapolateLeft: 'clamp',
+  extrapolateRight: 'clamp',
+});
+const x = startX + t * (endX - startX);
+// walk cycle still runs from `frame` even while translating
+```
+
+### 5.3 Primary motion must last the whole beat
+
+| Intent            | Correct approach                                      | Wrong approach                    |
+|-------------------|-------------------------------------------------------|-----------------------------------|
+| Walk              | Translate with `t` + leg cycle from `frame` all beat  | Spring to point, then freeze      |
+| Path / line       | `strokeDashoffset` from full length → 0 over whole beat | Draw in 20 frames, hold           |
+| Stack             | Items keep appearing / settling across the beat       | All in by 1s, then static pile     |
+| Gap               | Distance grows with `t` until end                     | Snap open, hold                   |
+| Stuck / spin      | Walk on circle OR torso yaw; feet on ground           | `rotate()` entire figure SVG      |
+| Door              | Open angle eases across most of the beat              | Spring open instantly, hold       |
+
+### 5.4 Stick figure rules
+
+- Leg/arm swing: function of `frame` (ongoing cycle), not only of enter spring.
+- **Never** rotate the whole figure group to mean “confused / stuck”.
+  Use: path around a circle, or small left-right pace, or head/torso turn.
+- Anchor feet logically; rotation origin at feet/hip if any turn is needed.
+
+### 5.5 Text timing
+
+- Text may fade in over ~10–20 frames at scene start.
+- Subject and primary motion must be visible from early frames (no long empty lead).
+- Do not wait until frame 18 to show the only visual.
+
+### 5.6 Transitions between Sequences
+
+- Avoid cuts to nearly empty frames.
+- Prefer: motion already underway at frame 0 of the new scene; or 4–8 frame overlap
+  in design (shared element, continuous figure).
+- Hard cut is OK only if both outgoing and incoming frames are fully readable.
+
+### 5.7 Technical
+
+- Frame-driven only: `useCurrentFrame`, `interpolate`, `spring`, `Easing`.
+- No CSS `transition` / `animation` / `requestAnimationFrame`.
+- Clamp extrapolations.
+- Remotion `<Sequence>`: remember `useCurrentFrame()` is **local** to the sequence.
 
 ---
 
-## 6. Composition structure
+## 6. Implementation checklist (every scene)
+
+- [ ] `sceneLength` known; primary motion uses nearly full `[0, sceneLength-1]`.
+- [ ] Early / mid / late frames of this scene would look different.
+- [ ] No whole-figure `rotate` for “stuck”.
+- [ ] Walk = translate + ongoing leg cycle.
+- [ ] Text short; subject readable early.
+- [ ] No progress bar / step index chrome.
+
+Prefer shared primitives under `src/components/` when they exist
+(`WalkCycle`, `DrawPath`, etc.). If missing, implement progress-based motion
+in the scene — do not fall back to enter-then-freeze.
+
+---
+
+## 7. Composition structure
 
 ```tsx
-// Typical pattern
-export const MyReel: React.FC = () => {
-  return (
-    <AbsoluteFill style={{ backgroundColor: '#050505', overflow: 'hidden' }}>
-      <Sequence from={0} durationInFrames={...}>
-        <SceneOne />
-      </Sequence>
-      {/* more sequences */}
-    </AbsoluteFill>
-  );
-};
+export const MyReel: React.FC = () => (
+  <AbsoluteFill style={{backgroundColor: '#050505', overflow: 'hidden'}}>
+    <Sequence from={0} durationInFrames={150}>
+      <SceneA />
+    </Sequence>
+    {/* ... */}
+  </AbsoluteFill>
+);
 ```
 
-- Register in `Root.tsx` with correct `durationInFrames`.
-- Total length: usually 25–45 seconds for a single short script (750–1350 frames at 30 fps).
+- Register in `Root.tsx` with exact total `durationInFrames`.
+- Typical total: 25–45s (750–1350 frames at 30fps).
 
 ---
 
-## 7. Verification (do not skip)
+## 8. Verification (mandatory — motion first)
 
-Before telling the user “done”:
+After render:
 
-1. Trigger the GitHub Actions render (or local `npx remotion render`).
-2. Extract stills at the middle of **each** beat.
-3. For every still ask:
-   - Is the main subject large, or is the frame mostly empty?
-   - Does the visual match the spoken/written concept?
-   - Is text short and readable?
-4. If most stills fail the size test, **fix the skill rules were not followed** — go back and
-   increase scales / redesign layout. Do not ship sparse frames.
+1. Sample **at least 3 frames per beat**: ~15%, ~50%, ~85% of that beat’s local timeline.
+2. For each beat ask:
+   - **Motion:** Do the three frames show clear change in the primary motion?
+   - **Concept:** Does the motion match the metaphor?
+   - **Readability:** Is text short and legible when present?
+3. Fail conditions (must fix before delivery):
+   - Mid ≈ early after enter (freeze).
+   - Whole stickman spinning upside down.
+   - Long stretch of empty or near-empty frame.
+   - Only text changes while drawing stays static for the whole beat.
+4. Layout/scale issues are secondary; fix motion failures first.
 
-Optional helper: contact sheet of stills for a quick overview.
-
----
-
-## 8. What this skill is NOT
-
-- Not a place to hand-tune one video while ignoring the process.
-- Not kinetic typography only (text-only is a failure mode for “show the concept”).
-- Not a license to add progress bars, step numbers, or tiny icons in the center of a void.
+Do not tell the user “done” if step 2 fails for any beat.
 
 ---
 
-## 9. Quick start for the agent
+## 9. What this skill is NOT
 
-When the user gives a new script:
+- Not kinetic typography only.
+- Not “spring in + hold pose + swap text”.
+- Not a license to ignore continuous motion because the metaphor table looked good.
+- Not solved by switching to 60fps alone (fps does not fix enter-then-freeze).
 
-1. Output the beat table (text / concept / metaphor).
-2. Wait for a short confirmation if the metaphors are non-obvious; otherwise proceed.
-3. Implement the composition following sections 4–6.
-4. Render → sample stills → fix scale/composition if needed → deliver link.
+---
 
-The quality bar is: a stranger watching muted should still understand the idea from the
-pictures alone.
+## 10. Agent quick start
+
+1. Beat table including **Primary motion (full duration)** column.
+2. Confirm with user if metaphors are non-obvious.
+3. Code each scene with progress-based primary motion (§5).
+4. Render → 3-frame motion check per beat → fix freezes → deliver link.
+
+**Root cause of past failures:** treating “has a spring somewhere” as animation.
+**Correct standard:** primary motion is a function of time across the **entire** beat.
