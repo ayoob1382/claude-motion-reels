@@ -27,26 +27,26 @@ jobs:
       - name: Install Chrome for Remotion
         run: npx remotion browser ensure
 
-      - name: Render KnowingVsDoing
+      - name: Render TwoMinuteHabit
         run: |
           mkdir -p out
-          npx remotion render src/index.ts KnowingVsDoing out/knowing-vs-doing.mp4 \
+          npx remotion render src/index.ts TwoMinuteHabit out/two-minute-habit.mp4 \
             --log=error \
             --concurrency=2
 
       - name: Check output
         run: |
           ls -lh out/
-          if [ ! -f out/knowing-vs-doing.mp4 ]; then
+          if [ ! -f out/two-minute-habit.mp4 ]; then
             echo "Render failed - no output file"
             exit 1
           fi
           echo "Render successful!"
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/knowing-vs-doing.mp4 || true
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/two-minute-habit.mp4 || true
 
       - name: Upload test video
         uses: actions/upload-artifact@v4
         with:
-          name: knowing-vs-doing-reel
-          path: out/knowing-vs-doing.mp4
+          name: two-minute-habit-reel
+          path: out/two-minute-habit.mp4
           retention-days: 5
