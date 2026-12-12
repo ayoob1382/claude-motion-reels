@@ -5,10 +5,19 @@ import {SmallHabits} from './compositions/SmallHabits';
 import {AutoConceptReel} from './compositions/AutoConceptReel';
 import {FearOfStarting} from './compositions/FearOfStarting';
 import {KnowingVsDoing} from './compositions/KnowingVsDoing';
+import {TwoMinuteHabit} from './compositions/TwoMinuteHabit';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="TwoMinuteHabit"
+        component={TwoMinuteHabit}
+        durationInFrames={900}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
       <Composition
         id="KnowingVsDoing"
         component={KnowingVsDoing}
