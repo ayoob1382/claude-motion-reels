@@ -2,279 +2,376 @@ import React from 'react';
 import {
   AbsoluteFill,
   interpolate,
+  spring,
   useCurrentFrame,
+  useVideoConfig,
   Sequence,
-  Easing,
 } from 'remotion';
-import {PersianText} from '../components/PersianText';
 
-const ACCENT = '#00e676';
-const WHITE = '#f2f2f2';
-const MUTED = '#8a8a8a';
+const BG = '#050505';
+const FG = '#F2F2F2';
+const MUTED = '#8A8A8A';
+const ACCENT = '#39FF88';
 
-const tOf = (frame: number, len: number) =>
-  interpolate(frame, [0, Math.max(1, len - 1)], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.inOut(Easing.cubic),
-  });
+const clamp = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const};
 
-const Line: React.FC<{
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  progress: number;
-  width?: number;
-  opacity?: number;
-}> = ({x1, y1, x2, y2, progress, width = 6, opacity = 1}) => {
-  const len = Math.hypot(x2 - x1, y2 - y1);
+const TypeBlock: React.FC<{
+  lines: {t: string; color?: string; size?: number}[];
+  opacity: number;
+  y?: number;
+}> = ({lines, opacity, y = 0}) => (
+  <div
+    style={{
+      opacity,
+      transform: `translateY(${y}px)`,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 14,
+      textAlign: 'center',
+      padding: '0 72px',
+      direction: 'rtl',
+      fontFamily: 'Vazirmatn, Tahoma, sans-serif',
+    }}
+  >
+    {lines.map((l, i) => (
+      <div
+        key={i}
+        style={{
+          color: l.color ?? FG,
+          fontSize: l.size ?? 52,
+          fontWeight: 700,
+          lineHeight: 1.25,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        {l.t}
+      </div>
+    ))}
+  </div>
+);
+
+/** Path day1→day7 that snaps in the middle */
+const BrokenPath: React.FC<{progress: number}> = ({progress}) => {
+  const gap = interpolate(progress, [0.25, 0.7], [0, 90], clamp);
+  const fadeEnds = interpolate(progress, [0.55, 1], [1, 0.25], clamp);
   return (
-    <line
-      x1={x1}
-      y1={y1}
-      x2={x2}
-      y2={y2}
-      stroke={ACCENT}
-      strokeWidth={width}
-      strokeLinecap="round"
-      opacity={opacity}
-      strokeDasharray={len}
-      strokeDashoffset={len * (1 - progress)}
-    />
+    <svg width={720} height={120} viewBox="0 0 720 120" style={{overflow: 'visible'}}>
+      <line x1={40} y1={60} x2={360 - gap} y2={60} stroke={ACCENT} strokeWidth={6} strokeLinecap="round" opacity={fadeEnds} />
+      <line x1={360 + gap} y1={60} x2={680} y2={60} stroke={ACCENT} strokeWidth={6} strokeLinecap="round" opacity={fadeEnds} />
+      {progress > 0.35 && (
+        <>
+          <line x1={340} y1={30} x2={380} y2={90} stroke={ACCENT} strokeWidth={5} opacity={interpolate(progress, [0.35, 0.55], [0, 1], clamp)} />
+          <line x1={380} y1={30} x2={340} y2={90} stroke={ACCENT} strokeWidth={5} opacity={interpolate(progress, [0.35, 0.55], [0, 1], clamp)} />
+        </>
+      )}
+      <text x={40} y={100} fill={MUTED} fontSize={22} fontFamily="Vazirmatn, sans-serif">روز ۱</text>
+      <text x={620} y={100} fill={MUTED} fontSize={22} fontFamily="Vazirmatn, sans-serif">روز ۷</text>
+    </svg>
   );
 };
 
-// 1. Hook — question pulses, line breaks
-const SceneHook: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 140;
-  const t = tOf(frame, len);
-  const pulse = 1 + Math.sin(frame / 8) * 0.04 * t;
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-
+/** Goal open vs Start walled */
+const GoalVsStart: React.FC<{wall: number}> = ({wall}) => {
+  const r = 8 + wall * 18;
   return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <Line x1={180} y1={1180} x2={480} y2={1180} progress={t} width={8} />
-        <Line x1={600} y1={1180} x2={900} y2={1180} progress={t} width={8} />
-        {/* gap grows slightly */}
-        <circle cx={540} cy={1180} r={8 + t * 10} stroke={ACCENT} strokeWidth={4} fill="none" opacity={0.5 + t * 0.5} />
-      </svg>
-      <div style={{position: 'absolute', top: 520, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <div style={{transform: `scale(${pulse})`}}>
-          <PersianText text="مغزت با هدف بزرگ" fontSize={48} color={MUTED} weight={500} />
-        </div>
-        <div style={{height: 28}} />
-        <PersianText text="نمی‌جنگه" fontSize={56} color={WHITE} weight={700} />
-        <div style={{height: 40}} />
-        <PersianText text="با شروع می‌جنگه." fontSize={58} color={ACCENT} weight={700} />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// 2. Habits die before forming — cross-out
-const SceneDie: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 130;
-  const t = tOf(frame, len);
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-
-  return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <Line x1={220} y1={980} x2={860} y2={1100} progress={t} width={10} opacity={0.9} />
-      </svg>
-      <div style={{position: 'absolute', top: 640, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <PersianText text="بیشتر عادت‌ها" fontSize={50} color={WHITE} weight={600} />
-        <div style={{height: 20}} />
-        <PersianText text="قبل از شکل گرفتن" fontSize={48} color={MUTED} weight={500} />
-        <div style={{height: 20}} />
-        <PersianText text="می‌میرن." fontSize={64} color={ACCENT} weight={700} />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// 3. Rule: under 2 minutes — underline draws full beat
-const SceneRule: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 150;
-  const t = tOf(frame, len);
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-  const scale = interpolate(t, [0, 1], [0.94, 1.06]);
-
-  return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <Line x1={200} y1={1120} x2={880} y2={1120} progress={t} width={8} />
-      </svg>
-      <div style={{position: 'absolute', top: 600, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <PersianText text="قانون ساده" fontSize={42} color={MUTED} weight={500} />
-        <div style={{height: 36}} />
-        <div style={{transform: `scale(${scale})`}}>
-          <PersianText text="کمتر از ۲ دقیقه" fontSize={64} color={ACCENT} weight={700} />
-        </div>
-        <div style={{height: 24}} />
-        <PersianText text="آن‌قدر کوچک که مقاومت نکند" fontSize={40} color={WHITE} weight={500} />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// 4. Examples — three lines stack in over full beat
-const SceneExamples: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 160;
-  const t = tOf(frame, len);
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-
-  const items = [
-    {label: 'ورزش', action: 'فقط کفش را بپوش'},
-    {label: 'کتاب', action: 'فقط یک صفحه'},
-    {label: 'نظم', action: 'فقط یک ظرف'},
-  ];
-
-  return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        {items.map((_, i) => {
-          const local = interpolate(t, [i / 3, (i + 0.9) / 3], [0, 1], {
-            extrapolateLeft: 'clamp',
-            extrapolateRight: 'clamp',
-          });
-          const y = 780 + i * 220;
-          return (
-            <g key={i} opacity={local}>
-              <Line x1={160} y1={y + 70} x2={160 + 760 * local} y2={y + 70} progress={1} width={5} opacity={0.5} />
-            </g>
-          );
-        })}
-      </svg>
-      <div style={{position: 'absolute', top: 200, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <PersianText text="مثال" fontSize={40} color={MUTED} weight={500} />
-      </div>
-      {items.map((item, i) => {
-        const local = interpolate(t, [i / 3, (i + 0.85) / 3], [0, 1], {
-          extrapolateLeft: 'clamp',
-          extrapolateRight: 'clamp',
-        });
-        const y = 700 + i * 220;
+    <svg width={900} height={320} viewBox="0 0 900 320">
+      {/* Goal — open */}
+      <rect x={80} y={80} width={280} height={160} rx={16} fill="none" stroke={MUTED} strokeWidth={4} />
+      <text x={220} y={170} textAnchor="middle" fill={FG} fontSize={36} fontFamily="Vazirmatn, sans-serif" fontWeight={700}>
+        هدف
+      </text>
+      {/* Start — walled */}
+      <rect x={540} y={80} width={280} height={160} rx={16} fill="none" stroke={ACCENT} strokeWidth={4} />
+      <text x={680} y={170} textAnchor="middle" fill={FG} fontSize={36} fontFamily="Vazirmatn, sans-serif" fontWeight={700}>
+        شروع
+      </text>
+      {/* Wall bars growing around start */}
+      {[0, 1, 2, 3, 4, 5].map((i) => {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const cx = 680 + Math.cos(a) * (90 + r);
+        const cy = 160 + Math.sin(a) * (70 + r * 0.6);
         return (
-          <div
+          <line
             key={i}
-            style={{
-              position: 'absolute',
-              top: y,
-              width: '100%',
-              textAlign: 'center',
-              opacity: local,
-              transform: `translateY(${(1 - local) * 24}px)`,
-            }}
-          >
-            <PersianText text={item.label} fontSize={36} color={MUTED} weight={500} />
-            <div style={{height: 8}} />
-            <PersianText text={item.action} fontSize={48} color={WHITE} weight={700} />
-          </div>
+            x1={680 + Math.cos(a) * 70}
+            y1={160 + Math.sin(a) * 50}
+            x2={cx}
+            y2={cy}
+            stroke={ACCENT}
+            strokeWidth={5}
+            strokeLinecap="round"
+            opacity={0.4 + wall * 0.6}
+          />
         );
       })}
-    </AbsoluteFill>
+    </svg>
   );
 };
 
-// 5. Goal = permission to start — gap closes into a single point path
-const ScenePermission: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 150;
-  const t = tOf(frame, len);
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-  // path draws forward
-  const pathLen = 700;
-
+/** Big block shrinks to small 2-min box */
+const ShrinkRule: React.FC<{t: number}> = ({t}) => {
+  const scale = interpolate(t, [0, 1], [1, 0.28], clamp);
+  const labelOpacity = interpolate(t, [0.55, 0.85], [0, 1], clamp);
+  const bigOpacity = interpolate(t, [0.4, 0.75], [1, 0], clamp);
   return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <path
-          d="M190 1200 C 360 1100, 500 1280, 890 1120"
-          stroke={ACCENT}
-          strokeWidth={8}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={pathLen}
-          strokeDashoffset={pathLen * (1 - t)}
-        />
-        <circle
-          cx={190 + t * 700}
-          cy={1200 - Math.sin(t * Math.PI) * 40}
-          r={12}
-          fill={ACCENT}
-        />
-      </svg>
-      <div style={{position: 'absolute', top: 520, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <PersianText text="هدف این نیست که ۲ دقیقه کافی باشد" fontSize={40} color={MUTED} weight={500} />
-        <div style={{height: 32}} />
-        <PersianText text="هدف این است که" fontSize={44} color={WHITE} weight={600} />
-        <div style={{height: 16}} />
-        <PersianText text="مغز اجازهٔ شروع بدهد" fontSize={54} color={ACCENT} weight={700} />
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// 6. CTA
-const SceneCta: React.FC = () => {
-  const frame = useCurrentFrame();
-  const len = 170;
-  const t = tOf(frame, len);
-  const textIn = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
-  const scale = interpolate(t, [0, 1], [0.96, 1.08]);
-
-  return (
-    <AbsoluteFill>
-      <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-        <Line x1={240} y1={1280} x2={840} y2={1280} progress={t} width={8} />
-        <Line x1={340} y1={1320} x2={740} y2={1320} progress={Math.max(0, t * 1.2 - 0.2)} width={5} opacity={0.5} />
-      </svg>
-      <div style={{position: 'absolute', top: 560, width: '100%', textAlign: 'center', opacity: textIn}}>
-        <PersianText text="عادت بزرگ از انگیزه نیست" fontSize={42} color={MUTED} weight={500} />
-        <div style={{height: 28}} />
-        <PersianText text="از شروع‌های کوچک است" fontSize={48} color={WHITE} weight={600} />
-        <div style={{height: 48}} />
-        <div style={{transform: `scale(${scale})`}}>
-          <PersianText text="امروز فقط ۲ دقیقه" fontSize={58} color={ACCENT} weight={700} />
+    <div style={{position: 'relative', width: 520, height: 320, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+      <div
+        style={{
+          width: 480,
+          height: 260,
+          border: `5px solid ${ACCENT}`,
+          borderRadius: 20,
+          transform: `scale(${scale})`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(57,255,136,0.04)',
+        }}
+      >
+        <div style={{opacity: bigOpacity, color: FG, fontSize: 40, fontWeight: 700, fontFamily: 'Vazirmatn, sans-serif', direction: 'rtl'}}>
+          ۱ ساعت ورزش
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            opacity: labelOpacity,
+            color: ACCENT,
+            fontSize: 48,
+            fontWeight: 800,
+            fontFamily: 'Vazirmatn, sans-serif',
+            direction: 'rtl',
+          }}
+        >
+          ۲ دقیقه
         </div>
       </div>
-    </AbsoluteFill>
+    </div>
   );
 };
 
-export const TwoMinuteHabit: React.FC = () => {
+/** Before → after line shrink for examples */
+const ExampleRow: React.FC<{before: string; after: string; t: number}> = ({before, after, t}) => {
+  const w = interpolate(t, [0, 1], [420, 120], clamp);
+  const showAfter = interpolate(t, [0.45, 0.75], [0, 1], clamp);
   return (
-    <AbsoluteFill
+    <div
       style={{
-        backgroundColor: '#050505',
-        fontFamily: 'Vazirmatn, Tahoma, sans-serif',
-        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 10,
+        marginBottom: 28,
+        direction: 'rtl',
+        fontFamily: 'Vazirmatn, sans-serif',
       }}
     >
-      <Sequence from={0} durationInFrames={140}>
-        <SceneHook />
+      <div style={{color: MUTED, fontSize: 28, opacity: 1 - showAfter * 0.7}}>{before}</div>
+      <div style={{width: w, height: 5, background: ACCENT, borderRadius: 3}} />
+      <div style={{color: ACCENT, fontSize: 36, fontWeight: 700, opacity: showAfter}}>{after}</div>
+    </div>
+  );
+};
+
+/** Door opens then path draws */
+const PermissionDoor: React.FC<{t: number}> = ({t}) => {
+  const open = interpolate(t, [0, 0.55], [0, 1], clamp);
+  const path = interpolate(t, [0.45, 1], [0, 1], clamp);
+  const doorAngle = open * 55;
+  return (
+    <svg width={700} height={360} viewBox="0 0 700 360">
+      {/* Frame */}
+      <rect x={250} y={40} width={200} height={260} rx={8} fill="none" stroke={MUTED} strokeWidth={5} />
+      {/* Door panel rotating open (fake perspective with width) */}
+      <g transform={`translate(250,40)`}>
+        <rect
+          x={0}
+          y={0}
+          width={200 * (1 - open * 0.75)}
+          height={260}
+          rx={6}
+          fill="#0a0a0a"
+          stroke={ACCENT}
+          strokeWidth={5}
+        />
+      </g>
+      {/* Path after open */}
+      <path
+        d={`M350 300 C 350 ${300 - path * 40}, 480 ${220 - path * 20}, ${350 + path * 280} ${180 - path * 40}`}
+        fill="none"
+        stroke={ACCENT}
+        strokeWidth={6}
+        strokeLinecap="round"
+        strokeDasharray={400}
+        strokeDashoffset={400 * (1 - path)}
+      />
+      <circle cx={350 + path * 280} cy={180 - path * 40} r={8} fill={ACCENT} opacity={path} />
+    </svg>
+  );
+};
+
+const CheckMark: React.FC<{t: number}> = ({t}) => {
+  const draw = interpolate(t, [0, 1], [0, 1], clamp);
+  return (
+    <svg width={220} height={220} viewBox="0 0 100 100">
+      <path
+        d="M18 52 L40 74 L82 28"
+        fill="none"
+        stroke={ACCENT}
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={120}
+        strokeDashoffset={120 * (1 - draw)}
+      />
+    </svg>
+  );
+};
+
+// —— Beats (frames @ 30fps) ——
+// 0-120 hook | 120-240 conflict | 240-390 rule | 390-630 examples | 630-780 permission | 780-900 cta
+
+export const TwoMinuteHabit: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+
+  return (
+    <AbsoluteFill style={{backgroundColor: BG, justifyContent: 'center', alignItems: 'center'}}>
+      {/* 1 HOOK — path breaks */}
+      <Sequence from={0} durationInFrames={120}>
+        {(() => {
+          const f = frame;
+          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
+          const p = interpolate(f, [20, 100], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 48}}>
+              <TypeBlock
+                opacity={enter}
+                y={(1 - enter) * 30}
+                lines={[
+                  {t: '۹۰٪ عادت‌ها', size: 56},
+                  {t: 'قبل از روز ۳ می‌میرن', color: ACCENT, size: 56},
+                ]}
+              />
+              <BrokenPath progress={p} />
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
-      <Sequence from={140} durationInFrames={130}>
-        <SceneDie />
+
+      {/* 2 CONFLICT — wall around start */}
+      <Sequence from={120} durationInFrames={120}>
+        {(() => {
+          const f = frame - 120;
+          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
+          const wall = interpolate(f, [15, 95], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 36}}>
+              <TypeBlock
+                opacity={enter}
+                lines={[
+                  {t: 'مغز از هدف نمی‌ترسد', size: 44, color: MUTED},
+                  {t: 'از شروع می‌ترسد', size: 56, color: ACCENT},
+                ]}
+              />
+              <div style={{opacity: enter}}>
+                <GoalVsStart wall={wall} />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
-      <Sequence from={270} durationInFrames={150}>
-        <SceneRule />
+
+      {/* 3 RULE — shrink */}
+      <Sequence from={240} durationInFrames={150}>
+        {(() => {
+          const f = frame - 240;
+          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
+          const shrink = interpolate(f, [25, 130], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 40}}>
+              <TypeBlock
+                opacity={enter}
+                lines={[
+                  {t: 'قانون ساده', size: 36, color: MUTED},
+                  {t: 'کمتر از ۲ دقیقه', size: 58, color: ACCENT},
+                ]}
+              />
+              <div style={{opacity: enter}}>
+                <ShrinkRule t={shrink} />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
-      <Sequence from={420} durationInFrames={160}>
-        <SceneExamples />
+
+      {/* 4 EXAMPLES */}
+      <Sequence from={390} durationInFrames={240}>
+        {(() => {
+          const f = frame - 390;
+          const enter = spring({frame: f, fps, config: {damping: 18, stiffness: 110}});
+          const t1 = interpolate(f, [10, 70], [0, 1], clamp);
+          const t2 = interpolate(f, [70, 130], [0, 1], clamp);
+          const t3 = interpolate(f, [130, 200], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center'}}>
+              <div style={{opacity: enter, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+                <TypeBlock opacity={1} lines={[{t: 'مثال', size: 32, color: MUTED}]} />
+                <div style={{height: 28}} />
+                <ExampleRow before="باشگاه کامل" after="فقط کفش" t={t1} />
+                <ExampleRow before="کتاب ۲۰۰ صفحه" after="فقط ۱ صفحه" t={t2} />
+                <ExampleRow before="مرتب‌کردن خانه" after="فقط ۱ ظرف" t={t3} />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
-      <Sequence from={580} durationInFrames={150}>
-        <ScenePermission />
+
+      {/* 5 PERMISSION — door + path */}
+      <Sequence from={630} durationInFrames={150}>
+        {(() => {
+          const f = frame - 630;
+          const enter = spring({frame: f, fps, config: {damping: 16, stiffness: 120}});
+          const t = interpolate(f, [10, 130], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 28}}>
+              <TypeBlock
+                opacity={enter}
+                lines={[
+                  {t: 'هدف کافی‌بودن نیست', size: 36, color: MUTED},
+                  {t: 'اجازهٔ شروع است', size: 54, color: ACCENT},
+                ]}
+              />
+              <div style={{opacity: enter}}>
+                <PermissionDoor t={t} />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
-      <Sequence from={730} durationInFrames={170}>
-        <SceneCta />
+
+      {/* 6 CTA */}
+      <Sequence from={780} durationInFrames={120}>
+        {(() => {
+          const f = frame - 780;
+          const enter = spring({frame: f, fps, config: {damping: 14, stiffness: 130}});
+          const check = interpolate(f, [20, 80], [0, 1], clamp);
+          return (
+            <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', gap: 36}}>
+              <TypeBlock
+                opacity={enter}
+                y={(1 - enter) * 24}
+                lines={[
+                  {t: 'امروز یک عادت را', size: 44},
+                  {t: '۲ دقیقه‌ای کن', size: 60, color: ACCENT},
+                ]}
+              />
+              <div style={{opacity: enter}}>
+                <CheckMark t={check} />
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
       </Sequence>
     </AbsoluteFill>
   );
