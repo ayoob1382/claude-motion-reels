@@ -1,0 +1,25 @@
+name: gemini-tts-test
+on: workflow_dispatch
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install numpy
+      - run: python tts/tts_prepare.py tts/sample_input.json > prepared.json
+        continue-on-error: true
+      - run: python tts/gemini_tts_test.py prepared.json out_gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        continue-on-error: true
+      - run: python tts/normalize.py out_gemini
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gemini-out
+          path: out_gemini
