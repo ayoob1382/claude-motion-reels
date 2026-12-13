@@ -1,0 +1,4 @@
+{"lang":"fa","beats":[
+{"dur":4,"keyword":"راه بیفت","props":[{"type":"house","x":250,"y":470},{"type":"tree","x":1050,"y":470,"at":0.5}],"paths":[{"d":"M100 470H1180"}],"actors":[{"from":[380,470],"to":[880,470],"start":0.8,"end":3.6,"accent":true}]},
+{"dur":4,"keyword":"بالا برو","camera":{"zoom":[1,1.06],"focus":[640,100]},"paths":[{"d":"M200 470L750 220H1000"}],"props":[{"type":"flag","x":900,"y":220,"at":0.6,"accent":true},{"type":"cloud","x":300,"y":150,"s":0.7,"at":0.3}],"actors":[{"from":[240,452],"to":[750,220],"start":0.8,"end":3.6}]}
+]}
